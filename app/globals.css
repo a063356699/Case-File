@@ -2119,4 +2119,5 @@ html,body{max-width:100%;overflow-x:hidden}
 /* V525：臨路、面寬、深度的數字與「米」保持同一行。 */
 .active-lead-table td.col-road .road-lines,.active-lead-table td.col-frontage .measure-value,.active-lead-table td.col-depth .measure-value{display:inline-flex!important;flex-direction:row!important;align-items:baseline!important;justify-content:center!important;flex-wrap:nowrap!important;white-space:nowrap!important}
 .active-lead-table td.col-road small,.active-lead-table td.col-frontage .measure-value small,.active-lead-table td.col-depth .measure-value small{display:inline!important;margin:0 0 0 1px!important;white-space:nowrap!important}
+.active-lead-table td.daily-updated-cell.col-road .road-lines,.active-lead-table td.daily-updated-cell.col-road .road-lines *,.active-lead-table td.daily-updated-cell.col-frontage .measure-value,.active-lead-table td.daily-updated-cell.col-frontage .measure-value *,.active-lead-table td.daily-updated-cell.col-depth .measure-value,.active-lead-table td.daily-updated-cell.col-depth .measure-value *{color:#e00000!important;font-weight:900!important}
 .active-lead-table .measure-number{display:inline!important;white-space:nowrap!important}
