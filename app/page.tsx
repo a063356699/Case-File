@@ -1752,12 +1752,26 @@ export default function Home() {
     ]);
     const text = rows.map(row => row.join("\t")).join("\n");
     const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${rows.map(row => `<tr>${row.map(value => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-    try {
-      if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
-      else await navigator.clipboard.writeText(text);
+    const host = document.createElement("div");
+    host.contentEditable = "true";
+    host.style.position = "fixed";
+    host.style.left = "-10000px";
+    host.style.top = "0";
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(host);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { copied = false; }
+    selection?.removeAllRanges();
+    host.remove();
+    if (!copied) {
+      try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; }
     }
-    catch { const textarea = document.createElement("textarea"); textarea.value = text; textarea.style.position = "fixed"; textarea.style.opacity = "0"; document.body.appendChild(textarea); textarea.select(); document.execCommand("copy"); textarea.remove(); }
-    flash(`已複製 ${pending.length} 筆物件本／旁5下架表格`);
+    flash(copied ? `已複製 ${pending.length} 筆表格，可直接貼到 Word` : "複製失敗，請改按下載 WORD");
   };
   const downloadPendingArchiveBookWord = () => {
     const pending = pendingArchiveCleanup.filter(item => item.tasks.some(task => task.key === "bookDownDate"));
@@ -1796,7 +1810,7 @@ export default function Home() {
     return archiveCleanupSort.direction === "asc" ? compared : -compared;
   });
   const archiveCleanupHeader = (key: string, label: string) => key === "bookDownDate"
-    ? <th className="archive-cleanup-sort-header archive-cleanup-copy-header" title="點一下複製日期、下架原因、案名、地址表格" onClick={() => void copyPendingArchiveBookList()}>{label}<b> 複製表格 ⧉</b></th>
+    ? <th className="archive-cleanup-sort-header archive-cleanup-copy-header" title="點一下複製日期、下架原因、案名、地址表格" onClick={() => void copyPendingArchiveBookList()}><span>{label}</span><b>複製表格 ⧉</b></th>
     : <th className="archive-cleanup-sort-header" onClick={() => toggleArchiveCleanupSort(key)}>{label}<b>{archiveCleanupSort.key === key ? archiveCleanupSort.direction === "asc" ? " ↑" : " ↓" : " ↕"}</b></th>;
   useEffect(() => { if (suppressArchiveCleanupReminderRef.current) { suppressArchiveCleanupReminderRef.current = false; setArchiveCleanupReminderOpen(false); return; } if (pendingArchiveCleanup.length) setArchiveCleanupReminderOpen(true); else setArchiveCleanupReminderOpen(false); }, [pendingArchiveCleanup.map(item => `${item.record.id}:${item.tasks.map(task => task.key).join(",")}`).join("|")]);
   const pendingDealCompletion = archived.map(record => ({ record, tasks: dealCompletionTasks.filter(([key]) => !record[key]) })).filter(item => item.record.archived && item.record.status === "成交下架" && item.tasks.length > 0);
@@ -3428,7 +3442,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V550</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V551</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>

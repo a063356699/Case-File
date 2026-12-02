@@ -2121,3 +2121,6 @@ html,body{max-width:100%;overflow-x:hidden}
 .active-lead-table td.col-road small,.active-lead-table td.col-frontage .measure-value small,.active-lead-table td.col-depth .measure-value small{display:inline!important;margin:0 0 0 1px!important;white-space:nowrap!important}
 .active-lead-table td.daily-updated-cell.col-road .road-lines,.active-lead-table td.daily-updated-cell.col-road .road-lines *,.active-lead-table td.daily-updated-cell.col-frontage .measure-value,.active-lead-table td.daily-updated-cell.col-frontage .measure-value *,.active-lead-table td.daily-updated-cell.col-depth .measure-value,.active-lead-table td.daily-updated-cell.col-depth .measure-value *{color:#e00000!important;font-weight:900!important}
 .active-lead-table .measure-number{display:inline!important;white-space:nowrap!important}
+.archive-cleanup-table th.archive-cleanup-copy-header{white-space:normal!important;line-height:1.2!important;min-width:112px!important}
+.archive-cleanup-copy-header>span,.archive-cleanup-copy-header>b{display:block!important;white-space:nowrap!important}
+.archive-cleanup-copy-header>b{margin-top:3px!important}
