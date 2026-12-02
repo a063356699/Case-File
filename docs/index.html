@@ -46557,16 +46557,25 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
     }, [showingFollowUpRecords.map((record) => `${record.id}:${record.showingFollowUpDueDate}`).join("|")]);
     const controlledKeyCount = new Set(records.map((record) => String(record.key || "").match(/公司\s*[#＃]?\s*(\d+)/)?.[1]).filter(Boolean)).size;
     const pendingArchiveCleanup = archived.map((record) => ({ record, tasks: archiveCleanupTasks(record).filter((task) => !archiveCleanupTaskIsDone(record, task.key)) })).filter((item) => item.record.archived && item.tasks.length > 0);
-    const copyPendingArchiveBookList = async () => {
+    const pendingArchiveBookGroups = () => {
       const pending = pendingArchiveCleanup.filter((item) => item.tasks.some((task) => task.key === "bookDownDate"));
+      const groups = /* @__PURE__ */ new Map();
+      pending.forEach(({ record }) => {
+        const area = String(record.area || "\u672A\u586B\u5730\u5340").trim() || "\u672A\u586B\u5730\u5340";
+        groups.set(area, [...groups.get(area) || [], record]);
+      });
+      return { pending, groups: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, "zh-Hant")).map(([area, records2]) => ({ area, records: records2.sort((a, b) => String(a.archived || "").localeCompare(String(b.archived || "")) || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant")) })) };
+    };
+    const copyPendingArchiveBookList = async () => {
+      const { pending, groups } = pendingArchiveBookGroups();
       if (!pending.length) return flash("\u76EE\u524D\u6C92\u6709\u7269\u4EF6\u672C\uFF0F\u65C15\u5C1A\u672A\u4E0B\u67B6\u7684\u6848\u4EF6");
-      const rows = pending.map((item) => item.record).sort((a, b) => String(a.archived || "").localeCompare(String(b.archived || "")) || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant")).map((record) => [
+      const rowOf = (record) => [
         `${displayRocDate(record.archived || record._archiveActionDate || "")} ${archiveStatusOf(record)}`.trim(),
         stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6",
         record.address || "\u672A\u586B\u5BEB\u5730\u5740"
-      ]);
-      const text = rows.map((row) => row.join("	")).join("\n");
-      const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${rows.map((row) => `<tr>${row.map((value) => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      ];
+      const text = groups.map((group) => [`\u3010${group.area}\u3011`, ...group.records.map((record) => rowOf(record).join("	"))].join("\n")).join("\n");
+      const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${groups.map((group) => `<tr><td colspan="3" style="border:1px solid #222;padding:4px 8px;font-weight:700;white-space:nowrap">\u3010${escapeArchiveTableHtml(group.area)}\u3011</td></tr>${group.records.map((record) => `<tr>${rowOf(record).map((value) => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}`).join("")}</tbody></table>`;
       const host = document.createElement("div");
       host.contentEditable = "true";
       host.style.position = "fixed";
@@ -46598,15 +46607,15 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       flash(copied ? `\u5DF2\u8907\u88FD ${pending.length} \u7B46\u8868\u683C\uFF0C\u53EF\u76F4\u63A5\u8CBC\u5230 Word` : "\u8907\u88FD\u5931\u6557\uFF0C\u8ACB\u6539\u6309\u4E0B\u8F09 WORD");
     };
     const downloadPendingArchiveBookWord = () => {
-      const pending = pendingArchiveCleanup.filter((item) => item.tasks.some((task) => task.key === "bookDownDate"));
+      const { pending, groups } = pendingArchiveBookGroups();
       if (!pending.length) return flash("\u76EE\u524D\u6C92\u6709\u7269\u4EF6\u672C\uFF0F\u65C15\u5C1A\u672A\u4E0B\u67B6\u7684\u6848\u4EF6");
-      const rows = pending.map((item) => item.record).sort((a, b) => String(a.archived || "").localeCompare(String(b.archived || "")) || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant")).map((record) => [
+      const rowOf = (record) => [
         `${displayRocDate(record.archived || record._archiveActionDate || "")} ${archiveStatusOf(record)}`.trim(),
         stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6",
         record.address || "\u672A\u586B\u5BEB\u5730\u5740"
-      ]);
-      const table = `<table><tbody>${rows.map((row) => `<tr>${row.map((value) => `<td>${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-      const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:1cm}body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt}table{border-collapse:collapse;table-layout:auto;width:auto}td{border:1px solid #222;padding:4px 8px;white-space:nowrap}</style></head><body>${table}</body></html>`;
+      ];
+      const table = `<table><tbody>${groups.map((group) => `<tr class="area"><td colspan="3">\u3010${escapeArchiveTableHtml(group.area)}\u3011</td></tr>${group.records.map((record) => `<tr>${rowOf(record).map((value) => `<td>${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}`).join("")}</tbody></table>`;
+      const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:1cm}body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt}table{border-collapse:collapse;table-layout:auto;width:auto}td{border:1px solid #222;padding:4px 8px;white-space:nowrap}.area td{font-weight:700;background:#eee}</style></head><body>${table}</body></html>`;
       const blob = new Blob(["\uFEFF", documentHtml], { type: "application/msword;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -48812,7 +48821,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V552" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V553" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
