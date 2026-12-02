@@ -474,6 +474,7 @@ const archiveStatusOf = (r: RecordItem) => {
   if (savedStatus) return savedStatus;
   return String(r.archived || "").trim() ? "下架" : (currentStatus || "委託中");
 };
+const escapeArchiveTableHtml = (value = "") => String(value || "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character] || character));
 const displayStatus = (r: RecordItem) => isExpired(r) && !r.archived && isCommissioned(r) ? "到期下架" : archiveStatusOf(r);
 const ageOf = (r: RecordItem) => {
   // 建築完成日期是編輯畫面的來源；舊 builtYear 僅作為沒有日期時的備用。
@@ -1751,7 +1752,7 @@ export default function Home() {
       record.address || "未填寫地址",
     ]);
     const text = rows.map(row => row.join("\t")).join("\n");
-    const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${rows.map(row => `<tr>${row.map(value => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${rows.map(row => `<tr>${row.map(value => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     const host = document.createElement("div");
     host.contentEditable = "true";
     host.style.position = "fixed";
@@ -1781,7 +1782,7 @@ export default function Home() {
       stripRestoredDisplay(record.caseName) || "未命名案件",
       record.address || "未填寫地址",
     ]);
-    const table = `<table><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const table = `<table><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escapeArchiveTableHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:1cm}body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt}table{border-collapse:collapse;table-layout:auto;width:auto}td{border:1px solid #222;padding:4px 8px;white-space:nowrap}</style></head><body>${table}</body></html>`;
     const blob = new Blob(["\ufeff", documentHtml], { type: "application/msword;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -1811,7 +1812,7 @@ export default function Home() {
   });
   const archiveCleanupHeader = (key: string, label: string) => key === "bookDownDate"
     ? <th className="archive-cleanup-sort-header archive-cleanup-copy-header" title="點一下複製日期、下架原因、案名、地址表格" onClick={() => void copyPendingArchiveBookList()}><span>{label}</span><b>複製表格 ⧉</b></th>
-    : <th className="archive-cleanup-sort-header" onClick={() => toggleArchiveCleanupSort(key)}>{label}<b>{archiveCleanupSort.key === key ? archiveCleanupSort.direction === "asc" ? " ↑" : " ↓" : " ↕"}</b></th>;
+    : <th className={`archive-cleanup-sort-header${key === "houseinforDownDate" ? " archive-cleanup-houseinfor-header" : ""}`} onClick={() => toggleArchiveCleanupSort(key)}>{key === "houseinforDownDate" ? <><span>HOUSE</span><span>INFOR</span></> : label}<b>{archiveCleanupSort.key === key ? archiveCleanupSort.direction === "asc" ? " ↑" : " ↓" : " ↕"}</b></th>;
   useEffect(() => { if (suppressArchiveCleanupReminderRef.current) { suppressArchiveCleanupReminderRef.current = false; setArchiveCleanupReminderOpen(false); return; } if (pendingArchiveCleanup.length) setArchiveCleanupReminderOpen(true); else setArchiveCleanupReminderOpen(false); }, [pendingArchiveCleanup.map(item => `${item.record.id}:${item.tasks.map(task => task.key).join(",")}`).join("|")]);
   const pendingDealCompletion = archived.map(record => ({ record, tasks: dealCompletionTasks.filter(([key]) => !record[key]) })).filter(item => item.record.archived && item.record.status === "成交下架" && item.tasks.length > 0);
   useEffect(() => { if (pendingDealCompletion.length) setDealCompletionReminderOpen(true); else setDealCompletionReminderOpen(false); }, [pendingDealCompletion.map(item => `${item.record.id}:${item.tasks.map(([key]) => key).join(",")}`).join("|")]);
@@ -3442,7 +3443,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V551</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V552</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>

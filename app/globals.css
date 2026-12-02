@@ -2124,3 +2124,4 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-cleanup-table th.archive-cleanup-copy-header{white-space:normal!important;line-height:1.2!important;min-width:112px!important}
 .archive-cleanup-copy-header>span,.archive-cleanup-copy-header>b{display:block!important;white-space:nowrap!important}
 .archive-cleanup-copy-header>b{margin-top:3px!important}
+.archive-cleanup-houseinfor-header>span{display:block!important;white-space:nowrap!important;line-height:1.05!important}
