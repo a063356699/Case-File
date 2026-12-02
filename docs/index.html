@@ -48800,7 +48800,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V555" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V556" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -50766,7 +50766,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
     const floorParts = String(record.floor || "").split(/[／/]/).map((value) => value.trim()).filter(Boolean);
     const cleanNotes = colorSheetAttention(record.attentionNotes || "", "");
     const noteParts = [record.feature1, record.feature2, record.feature3, record.feature4].map((value) => String(value || "").trim());
-    const price = String(record.price || "").replace(/\s*萬(?:元)?\s*/g, "");
+    const price = String(record.reducedPrice || record.price || "").replace(/\s*萬(?:元)?\s*/g, "");
     const aboutMeter = (value = "") => {
       const number = cleanNumber(value);
       return number ? `\u7D04${Number(number)}\u7C73` : "\uFF0D\u7C73";
