@@ -44938,6 +44938,11 @@ ${String(ex)}`);
     const parts = displayRocDate(v).split("/");
     return parts.length === 3 ? `${parts[1]}/${parts[2]}` : displayRocDate(v);
   };
+  var dailyNoteWithRocYear = (value = "", date = today()) => {
+    const year = displayRocDate(date).split("/")[0];
+    if (!/^\d{2,3}$/.test(year)) return String(value || "");
+    return String(value || "").replace(/(^|[^\d/])(\d{1,2})\/(\d{1,2})(?=(?:重新上架|到期下架|售出下架|租出下架|成交下架|下架洽開發|暫停帶看))/g, `$1${year}/$2/$3`);
+  };
   var normalizeDateInput = (v = "") => {
     let text = v.trim();
     if (!text) return "";
@@ -46660,9 +46665,27 @@ ${record.address || "\u672A\u586B\u5BEB\u5730\u5740"}`)].join("\n\n")).join("\n\
     ].filter((item) => validDate(item.date) && item.date <= addDaysIso(today(), item.leadDays));
     const expiredUnarchived = (0, import_react.useMemo)(() => records.filter((r) => isCommissioned(r) && isExpired(r)), [records]);
     (0, import_react.useEffect)(() => {
-      if (expiredUnarchived.length) setExpiryReminderOpen(true);
-      else setExpiryReminderOpen(false);
-    }, [expiredUnarchived.map((record) => record.id).join("|")]);
+      if (!storageReady || internalView || tab === "public" || !expiredUnarchived.length) return;
+      const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`), ...dealCompletionTasks.map(([key]) => key)];
+      const expiredIds = new Set(expiredUnarchived.map((record) => record.id));
+      const modifiedAt = (/* @__PURE__ */ new Date()).toISOString();
+      setRecords((previous) => previous.map((record) => {
+        if (!expiredIds.has(record.id)) return record;
+        const archiveDate = nextDate(record.entrustEnd);
+        return {
+          ...record,
+          status: "\u5230\u671F\u4E0B\u67B6",
+          archived: archiveDate,
+          archiveReason: "",
+          _archiveActionDate: archiveDate,
+          _archiveStatus: "\u5230\u671F\u4E0B\u67B6",
+          lastModifiedAt: modifiedAt,
+          ...Object.fromEntries(cleanupKeys.map((key) => [key, ""]))
+        };
+      }));
+      setExpiryReminderOpen(false);
+      flash(`\u5DF2\u81EA\u52D5\u5230\u671F\u4E0B\u67B6 ${expiredUnarchived.length} \u7B46\uFF0C\u4E26\u767C\u5E03\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B`);
+    }, [storageReady, internalView, tab, expiredUnarchived.map((record) => record.id).join("|")]);
     const matchesAdvancedFilter = (r) => {
       const f = advancedFilter;
       const includes = (key, value = r[key] || "") => !f[key] || String(value).toLowerCase().includes(f[key].toLowerCase());
@@ -48748,7 +48771,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V548" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V549" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -51986,17 +52009,17 @@ ${xrefOffset}
     }).map((record) => {
       const changed = dailyUpdateFields(record, selectedDate);
       const restored = dateOnly2(record._restoredAt) === selectedDate;
-      const followUpNote = record.showingFollowUp === "\u66AB\u505C\u5E36\u770B\uFF0F\u7B49\u5F85\u696D\u52D9\u56DE\u8986" ? `${shortRocMonthDay(record.showingFollowUpDate || selectedDate)}\u66AB\u505C\u5E36\u770B` : "";
-      const displayCaseNote = String(record.caseNameNote || "").trim() || followUpNote;
+      const followUpNote = record.showingFollowUp === "\u66AB\u505C\u5E36\u770B\uFF0F\u7B49\u5F85\u696D\u52D9\u56DE\u8986" ? `${displayRocDate(record.showingFollowUpDate || selectedDate)}\u66AB\u505C\u5E36\u770B` : "";
+      const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate);
       const showingCaseNote = Boolean(displayCaseNote);
-      const isReopenNote = displayCaseNote.includes(`${shortRocMonthDay(selectedDate)}\u91CD\u65B0\u4E0A\u67B6`);
+      const isReopenNote = displayCaseNote.includes("\u91CD\u65B0\u4E0A\u67B6");
       const dailyHighlights = showingCaseNote ? [.../* @__PURE__ */ new Set([...changed.filter((key) => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : []])] : changed;
-      return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : changed.length ? `\u66F4\u65B0\uFF1A${dailyChangedLabels(changed).join("\u3001")}` : "", _dailyHighlight: JSON.stringify(dailyHighlights), ...restored ? { _dailyAnnotation: `${shortRocMonthDay(selectedDate)}\u91CD\u65B0\u4E0A\u67B6`, _dailyAnnotationType: "restored" } : {} };
+      return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : changed.length ? `\u66F4\u65B0\uFF1A${dailyChangedLabels(changed).join("\u3001")}` : "", _dailyHighlight: JSON.stringify(dailyHighlights), ...restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}\u91CD\u65B0\u4E0A\u67B6`, _dailyAnnotationType: "restored" } : {} };
     });
     const removedRecords = records.filter((record) => !isCommissioned(record) && dateOnly2(record._archiveActionDate || record.archived) === selectedDate).map((record) => {
       const status = archiveStatusOf(record);
       const reason = status === "\u4E0B\u67B6\u6D3D\u958B\u767C" ? String(record.archiveReason || "").trim() : "";
-      return { ...record, caseNameNote: `${shortRocMonthDay(record.archived || record._archiveActionDate)}${status}${reason ? `\uFF1A${reason}` : ""}`, _dailyHighlight: "[]" };
+      return { ...record, caseNameNote: `${displayRocDate(record.archived || record._archiveActionDate)}${status}${reason ? `\uFF1A${reason}` : ""}`, _dailyHighlight: "[]" };
     });
     const groups = [
       { key: "added", title: "\u65B0\u589E\u7269\u4EF6", records: records.filter((record) => dateOnly2(record._dailyAddedAt || record.reportDate) === selectedDate && dateOnly2(record._restoredAt) !== selectedDate) },

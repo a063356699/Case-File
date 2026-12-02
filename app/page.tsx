@@ -436,6 +436,11 @@ const shortRocMonthDay = (v = "") => {
   const parts = displayRocDate(v).split("/");
   return parts.length === 3 ? `${parts[1]}/${parts[2]}` : displayRocDate(v);
 };
+const dailyNoteWithRocYear = (value = "", date = today()) => {
+  const year = displayRocDate(date).split("/")[0];
+  if (!/^\d{2,3}$/.test(year)) return String(value || "");
+  return String(value || "").replace(/(^|[^\d/])(\d{1,2})\/(\d{1,2})(?=(?:重新上架|到期下架|售出下架|租出下架|成交下架|下架洽開發|暫停帶看))/g, `$1${year}/$2/$3`);
+};
 const compactRestoredNote = (value = "") => String(value || "").replace(/(\d{1,3})\/(\d{1,2})\/(\d{1,2})重新上架/g, "$2/$3").replace(/(\d{1,2}\/\d{1,2})重新上架/g, "$1");
 const normalizeDateInput = (v = "") => {
   let text = v.trim(); if (!text) return "";
@@ -1794,7 +1799,28 @@ export default function Home() {
     { label: "經紀人", date: normalizeDateInput(settings.brokerExpiry || ""), leadDays: 30 },
   ].filter(item => validDate(item.date) && item.date <= addDaysIso(today(), item.leadDays));
   const expiredUnarchived = useMemo(() => records.filter(r => isCommissioned(r) && isExpired(r)), [records]);
-  useEffect(() => { if (expiredUnarchived.length) setExpiryReminderOpen(true); else setExpiryReminderOpen(false); }, [expiredUnarchived.map(record => record.id).join("|")]);
+  useEffect(() => {
+    if (!storageReady || internalView || tab === "public" || !expiredUnarchived.length) return;
+    const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`), ...dealCompletionTasks.map(([key]) => key)];
+    const expiredIds = new Set(expiredUnarchived.map(record => record.id));
+    const modifiedAt = new Date().toISOString();
+    setRecords(previous => previous.map(record => {
+      if (!expiredIds.has(record.id)) return record;
+      const archiveDate = nextDate(record.entrustEnd);
+      return {
+        ...record,
+        status: "到期下架",
+        archived: archiveDate,
+        archiveReason: "",
+        _archiveActionDate: archiveDate,
+        _archiveStatus: "到期下架",
+        lastModifiedAt: modifiedAt,
+        ...Object.fromEntries(cleanupKeys.map(key => [key, ""])),
+      };
+    }));
+    setExpiryReminderOpen(false);
+    flash(`已自動到期下架 ${expiredUnarchived.length} 筆，並發布每日物件動態`);
+  }, [storageReady, internalView, tab, expiredUnarchived.map(record => record.id).join("|")]);
   const matchesAdvancedFilter = (r: RecordItem) => {
     const f = advancedFilter;
     const includes = (key: string, value = r[key] || "") => !f[key] || String(value).toLowerCase().includes(f[key].toLowerCase());
@@ -3378,7 +3404,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V548</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V549</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -4836,11 +4862,11 @@ function DailyActivity({ records, compact = false, onEdit }: { records: RecordIt
     // 已封存案件若在下架後又修改資料（例如鑰匙改成公司#2），仍要列在「更新物件」。
     if (record.archived) return changed.length > 0;
     return !isExpired(record) && record.status === "委託中" && (changed.length > 0 || restored);
-  }).map(record => { const changed = dailyUpdateFields(record, selectedDate); const restored = dateOnly(record._restoredAt) === selectedDate; const followUpNote = record.showingFollowUp === "暫停帶看／等待業務回覆" ? `${shortRocMonthDay(record.showingFollowUpDate || selectedDate)}暫停帶看` : ""; const displayCaseNote = String(record.caseNameNote || "").trim() || followUpNote; const showingCaseNote = Boolean(displayCaseNote); const isReopenNote = displayCaseNote.includes(`${shortRocMonthDay(selectedDate)}重新上架`); const dailyHighlights = showingCaseNote ? [...new Set([...changed.filter(key => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...(isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : [])])] : changed; return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : (changed.length ? `更新：${dailyChangedLabels(changed).join("、")}` : ""), _dailyHighlight: JSON.stringify(dailyHighlights), ...(restored ? { _dailyAnnotation: `${shortRocMonthDay(selectedDate)}重新上架`, _dailyAnnotationType: "restored" } : {}) }; });
+  }).map(record => { const changed = dailyUpdateFields(record, selectedDate); const restored = dateOnly(record._restoredAt) === selectedDate; const followUpNote = record.showingFollowUp === "暫停帶看／等待業務回覆" ? `${displayRocDate(record.showingFollowUpDate || selectedDate)}暫停帶看` : ""; const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate); const showingCaseNote = Boolean(displayCaseNote); const isReopenNote = displayCaseNote.includes("重新上架"); const dailyHighlights = showingCaseNote ? [...new Set([...changed.filter(key => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...(isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : [])])] : changed; return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : (changed.length ? `更新：${dailyChangedLabels(changed).join("、")}` : ""), _dailyHighlight: JSON.stringify(dailyHighlights), ...(restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}重新上架`, _dailyAnnotationType: "restored" } : {}) }; });
   const removedRecords = records.filter(record => !isCommissioned(record) && dateOnly(record._archiveActionDate || record.archived) === selectedDate).map(record => {
     const status = archiveStatusOf(record);
     const reason = status === "下架洽開發" ? String(record.archiveReason || "").trim() : "";
-    return { ...record, caseNameNote: `${shortRocMonthDay(record.archived || record._archiveActionDate)}${status}${reason ? `：${reason}` : ""}`, _dailyHighlight: "[]" };
+    return { ...record, caseNameNote: `${displayRocDate(record.archived || record._archiveActionDate)}${status}${reason ? `：${reason}` : ""}`, _dailyHighlight: "[]" };
   });
   const groups = [
     { key: "added", title: "新增物件", records: records.filter(record => dateOnly(record._dailyAddedAt || record.reportDate) === selectedDate && dateOnly(record._restoredAt) !== selectedDate) },
