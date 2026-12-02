@@ -46555,19 +46555,16 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
     const copyPendingArchiveBookList = async () => {
       const pending = pendingArchiveCleanup.filter((item) => item.tasks.some((task) => task.key === "bookDownDate"));
       if (!pending.length) return flash("\u76EE\u524D\u6C92\u6709\u7269\u4EF6\u672C\uFF0F\u65C15\u5C1A\u672A\u4E0B\u67B6\u7684\u6848\u4EF6");
-      const grouped = /* @__PURE__ */ new Map();
-      pending.map((item) => item.record).sort((a, b) => {
-        const aArea = districtFromAddress(a.address) || a.area || "\u672A\u586B\u5340\u57DF";
-        const bArea = districtFromAddress(b.address) || b.area || "\u672A\u586B\u5340\u57DF";
-        return aArea.localeCompare(bArea, "zh-Hant") || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant");
-      }).forEach((record) => {
-        const area = districtFromAddress(record.address) || record.area || "\u672A\u586B\u5340\u57DF";
-        grouped.set(area, [...grouped.get(area) || [], record]);
-      });
-      const text = [...grouped.entries()].map(([area, records2]) => [`\u3010${area}\u3011`, ...records2.map((record, index) => `${index + 1}. ${stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6"}\u3000${displayRocDate(record.archived || "")}${archiveStatusOf(record)}
-${record.address || "\u672A\u586B\u5BEB\u5730\u5740"}`)].join("\n\n")).join("\n\n");
+      const rows = pending.map((item) => item.record).sort((a, b) => String(a.archived || "").localeCompare(String(b.archived || "")) || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant")).map((record) => [
+        `${displayRocDate(record.archived || record._archiveActionDate || "")} ${archiveStatusOf(record)}`.trim(),
+        stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6",
+        record.address || "\u672A\u586B\u5BEB\u5730\u5740"
+      ]);
+      const text = rows.map((row) => row.join("	")).join("\n");
+      const html = `<table style="border-collapse:collapse;table-layout:auto"><tbody>${rows.map((row) => `<tr>${row.map((value) => `<td style="border:1px solid #222;padding:4px 8px;white-space:nowrap">${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       try {
-        await navigator.clipboard.writeText(text);
+        if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
+        else await navigator.clipboard.writeText(text);
       } catch {
         const textarea = document.createElement("textarea");
         textarea.value = text;
@@ -46578,7 +46575,28 @@ ${record.address || "\u672A\u586B\u5BEB\u5730\u5740"}`)].join("\n\n")).join("\n\
         document.execCommand("copy");
         textarea.remove();
       }
-      flash(`\u5DF2\u8907\u88FD ${pending.length} \u7B46\u7269\u4EF6\u672C\uFF0F\u65C15\u5C1A\u672A\u4E0B\u67B6\u6848\u4EF6`);
+      flash(`\u5DF2\u8907\u88FD ${pending.length} \u7B46\u7269\u4EF6\u672C\uFF0F\u65C15\u4E0B\u67B6\u8868\u683C`);
+    };
+    const downloadPendingArchiveBookWord = () => {
+      const pending = pendingArchiveCleanup.filter((item) => item.tasks.some((task) => task.key === "bookDownDate"));
+      if (!pending.length) return flash("\u76EE\u524D\u6C92\u6709\u7269\u4EF6\u672C\uFF0F\u65C15\u5C1A\u672A\u4E0B\u67B6\u7684\u6848\u4EF6");
+      const rows = pending.map((item) => item.record).sort((a, b) => String(a.archived || "").localeCompare(String(b.archived || "")) || String(a.caseName || "").localeCompare(String(b.caseName || ""), "zh-Hant")).map((record) => [
+        `${displayRocDate(record.archived || record._archiveActionDate || "")} ${archiveStatusOf(record)}`.trim(),
+        stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6",
+        record.address || "\u672A\u586B\u5BEB\u5730\u5740"
+      ]);
+      const table = `<table><tbody>${rows.map((row) => `<tr>${row.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:1cm}body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt}table{border-collapse:collapse;table-layout:auto;width:auto}td{border:1px solid #222;padding:4px 8px;white-space:nowrap}</style></head><body>${table}</body></html>`;
+      const blob = new Blob(["\uFEFF", documentHtml], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `\u7269\u4EF6\u672C\u65C15\u4E0B\u67B6\u6E05\u55AE_${displayRocDate(today()).replace(/\//g, "-")}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      flash(`\u5DF2\u4E0B\u8F09 ${pending.length} \u7B46\u7269\u4EF6\u672C\uFF0F\u65C15\u4E0B\u67B6 Word`);
     };
     const copyArchiveCaseName = async (record) => {
       const caseName = stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6";
@@ -46605,9 +46623,9 @@ ${record.address || "\u672A\u586B\u5BEB\u5730\u5740"}`)].join("\n\n")).join("\n\
       const compared = aValue.localeCompare(bValue, "zh-Hant");
       return archiveCleanupSort.direction === "asc" ? compared : -compared;
     });
-    const archiveCleanupHeader = (key, label) => key === "bookDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header archive-cleanup-copy-header", title: "\u9EDE\u4E00\u4E0B\u8907\u88FD\u5C1A\u672A\u4E0B\u67B6\u7684\u6848\u540D\u8207\u5730\u5740", onClick: () => void copyPendingArchiveBookList(), children: [
+    const archiveCleanupHeader = (key, label) => key === "bookDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header archive-cleanup-copy-header", title: "\u9EDE\u4E00\u4E0B\u8907\u88FD\u65E5\u671F\u3001\u4E0B\u67B6\u539F\u56E0\u3001\u6848\u540D\u3001\u5730\u5740\u8868\u683C", onClick: () => void copyPendingArchiveBookList(), children: [
       label,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: " \u29C9" })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: " \u8907\u88FD\u8868\u683C \u29C9" })
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header", onClick: () => toggleArchiveCleanupSort(key), children: [
       label,
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: archiveCleanupSort.key === key ? archiveCleanupSort.direction === "asc" ? " \u2191" : " \u2193" : " \u2195" })
@@ -48771,7 +48789,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V549" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V550" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49293,6 +49311,8 @@ ${changedLabels}
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-foot", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u672A\u5B8C\u6210\u524D\uFF0C\u4E0B\u6B21\u958B\u555F\u7CFB\u7D71\u4ECD\u6703\u63D0\u9192" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => void copyPendingArchiveBookList(), children: "\u8907\u88FD\u7269\u4EF6\u672C\uFF0F\u65C15\u8868\u683C" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: downloadPendingArchiveBookWord, children: "\u4E0B\u8F09 WORD" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setArchiveCleanupReminderOpen(false), children: "\u7A0D\u5F8C\u8655\u7406" })
         ] })
       ] }) }),
@@ -51619,7 +51639,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
     const kind = typeShort(record.type || "");
     const ping = (label, value) => `${label} ${String(value || "\u2014")}\u576A`;
     const metrics = kind === "\u571F\u5730" ? ping("\u5730\u576A", record.landPing) : kind === "\u900F\u5929" ? [ping("\u5EFA\u576A", record.buildingPing), ping("\u5730\u576A", record.landPing), `\u8ECA\u4F4D ${parkingShort(record.parking) || "\u2014"}`].join("\u3000") : [ping("\u5EFA\u576A", record.buildingPing), ping("\u5BA4\u5167\u576A", record.indoorPing), `\u8ECA\u4F4D ${parkingShort(record.parking) || "\u2014"}`].join("\u3000");
-    const escapeHtml = (value = "") => String(value || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+    const escapeHtml2 = (value = "") => String(value || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
     const frame = document.createElement("iframe");
     Object.assign(frame.style, { position: "fixed", right: "0", bottom: "0", width: "1px", height: "1px", border: "0", opacity: "0", pointerEvents: "none" });
     document.body.appendChild(frame);
@@ -51629,7 +51649,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
       return alert("\u7121\u6CD5\u958B\u555F\u9470\u5319\u6A19\u7C64\u5217\u5370\u756B\u9762\uFF0C\u8ACB\u518D\u8A66\u4E00\u6B21\u3002");
     }
     printDocument.open();
-    printDocument.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>\u9470\u5319\u6A19\u7C64 ${escapeHtml(propertyNo)}</title><style>@page{margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:PMingLiU,"\u65B0\u7D30\u660E\u9AD4",serif}.sheet *{font-family:PMingLiU,"\u65B0\u7D30\u660E\u9AD4",serif!important;font-weight:400!important}.sheet{position:relative;width:105mm;height:50mm;margin:5mm 0 0 5mm}.label{position:absolute;left:0;top:0;width:75mm;height:50mm;border:.35mm solid #000}.info{height:25mm;padding:.8mm 1.4mm .6mm;border-bottom:.3mm dashed #555;display:flex;flex-direction:column;justify-content:space-between}.info>.line,.info>.address,.info>.metrics{border-bottom:.25mm dotted #555}.line{display:flex;align-items:center;gap:1.2mm;white-space:nowrap}.top{font-size:10pt}.top b{font-size:11pt}.right{margin-left:auto}.case{font-size:10.5pt;max-width:52mm;overflow:hidden;text-overflow:ellipsis}.developer{margin-left:auto;font-size:9pt}.address{font-size:9.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.metrics{font-size:8.5pt}.company{font-size:8pt;display:flex;justify-content:space-between}.blank{height:25mm}.side{position:absolute;left:75mm;top:0;width:30mm;height:50mm}.side-top{height:25mm}.side-card{width:30mm;height:12.5mm;border:.35mm solid #000;padding:.6mm;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;overflow-wrap:anywhere}.side-case{font-size:9.5pt}.side-address{font-size:8.5pt}</style></head><body><main class="sheet"><section class="label"><div class="info"><div class="line top"><b>${escapeHtml(propertyNo)}</b><span class="right">\u516C\u53F8#${escapeHtml(keyNumber)}</span></div><div class="line"><span class="case">${escapeHtml(record.caseName || "\u2014")}</span><span class="developer">${escapeHtml(developerFullNameText(record.developer) || "\u2014")}</span></div><div class="address">${escapeHtml(record.address || "\u2014")}</div><div class="metrics">${escapeHtml(metrics)}</div><div class="company"><span>\u53F0\u5357\u6587\u5316\u5D07\u660E\u52A0\u76DF\u5E97</span><span>\u96FB\u8A71\uFF1A06-3356699</span></div></div><div class="blank"></div></section><aside class="side"><div class="side-top"></div><div class="side-card side-case">${escapeHtml(record.caseName || "\u2014")}</div><div class="side-card side-address">${escapeHtml(record.address || "\u2014")}</div></aside></main></body></html>`);
+    printDocument.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>\u9470\u5319\u6A19\u7C64 ${escapeHtml2(propertyNo)}</title><style>@page{margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:PMingLiU,"\u65B0\u7D30\u660E\u9AD4",serif}.sheet *{font-family:PMingLiU,"\u65B0\u7D30\u660E\u9AD4",serif!important;font-weight:400!important}.sheet{position:relative;width:105mm;height:50mm;margin:5mm 0 0 5mm}.label{position:absolute;left:0;top:0;width:75mm;height:50mm;border:.35mm solid #000}.info{height:25mm;padding:.8mm 1.4mm .6mm;border-bottom:.3mm dashed #555;display:flex;flex-direction:column;justify-content:space-between}.info>.line,.info>.address,.info>.metrics{border-bottom:.25mm dotted #555}.line{display:flex;align-items:center;gap:1.2mm;white-space:nowrap}.top{font-size:10pt}.top b{font-size:11pt}.right{margin-left:auto}.case{font-size:10.5pt;max-width:52mm;overflow:hidden;text-overflow:ellipsis}.developer{margin-left:auto;font-size:9pt}.address{font-size:9.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.metrics{font-size:8.5pt}.company{font-size:8pt;display:flex;justify-content:space-between}.blank{height:25mm}.side{position:absolute;left:75mm;top:0;width:30mm;height:50mm}.side-top{height:25mm}.side-card{width:30mm;height:12.5mm;border:.35mm solid #000;padding:.6mm;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;overflow-wrap:anywhere}.side-case{font-size:9.5pt}.side-address{font-size:8.5pt}</style></head><body><main class="sheet"><section class="label"><div class="info"><div class="line top"><b>${escapeHtml2(propertyNo)}</b><span class="right">\u516C\u53F8#${escapeHtml2(keyNumber)}</span></div><div class="line"><span class="case">${escapeHtml2(record.caseName || "\u2014")}</span><span class="developer">${escapeHtml2(developerFullNameText(record.developer) || "\u2014")}</span></div><div class="address">${escapeHtml2(record.address || "\u2014")}</div><div class="metrics">${escapeHtml2(metrics)}</div><div class="company"><span>\u53F0\u5357\u6587\u5316\u5D07\u660E\u52A0\u76DF\u5E97</span><span>\u96FB\u8A71\uFF1A06-3356699</span></div></div><div class="blank"></div></section><aside class="side"><div class="side-top"></div><div class="side-card side-case">${escapeHtml2(record.caseName || "\u2014")}</div><div class="side-card side-address">${escapeHtml2(record.address || "\u2014")}</div></aside></main></body></html>`);
     printDocument.close();
     const cleanup = () => setTimeout(() => frame.remove(), 1e3);
     printWindow.addEventListener("afterprint", cleanup, { once: true });
@@ -51780,17 +51800,17 @@ ${xrefOffset}
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }
   function printRecordDocument(record, kind) {
-    const escapeHtml = (value2 = "") => String(value2 || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-    const value = (key) => escapeHtml(key === "developer" ? developerFullNameText(record.developer) || "\u2014" : record[key] || "\u2014");
-    const date = (key) => escapeHtml(displayRocDate(record[key] || "") || "\u2014");
+    const escapeHtml2 = (value2 = "") => String(value2 || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+    const value = (key) => escapeHtml2(key === "developer" ? developerFullNameText(record.developer) || "\u2014" : record[key] || "\u2014");
+    const date = (key) => escapeHtml2(displayRocDate(record[key] || "") || "\u2014");
     const photo = record.photos?.[0] || "";
     const common = `<style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#111;font-family:"Microsoft JhengHei",sans-serif}.page{width:210mm;height:297mm;padding:10mm;overflow:hidden}table{width:100%;border-collapse:collapse}th,td{border:1.2px solid #222;padding:4mm;text-align:center;vertical-align:middle}h1{margin:0;text-align:center;font-family:DFKai-SB,"\u6A19\u6977\u9AD4",serif;letter-spacing:.35em}.blue{background:#078bc8;color:#fff}.red{color:#e93035}.small{font-size:10pt}.left{text-align:left}</style>`;
-    const colorSheet = `<div class="page"><header><div style="display:flex;align-items:end;justify-content:space-between"><b style="font-size:24pt">\u53F0\u6176\u4E0D\u52D5\u7522</b><h1 style="font-size:32pt">\u92B7\u552E\u8CC7\u6599\u8868</h1><b>\u53F0\u5357\u6587\u5316\u5D07\u660E\u52A0\u76DF\u5E97</b></div><p style="text-align:center;margin:2mm 0 3mm">\u9023\u57CE\u4E0D\u52D5\u7522\u958B\u767C\u6709\u9650\u516C\u53F8\u3000\u53F0\u5357\u5E02\u6771\u5340\u5D07\u660E\u8DEF520\u865F\u300006-3356699</p></header><table><tr><th class="blue" style="width:12mm">\u6848\u540D</th><td style="font-size:20pt;font-weight:700">${value("caseName")}</td><th class="blue" style="width:12mm">\u5730\u5740</th><td style="font-size:15pt">${value("address")}</td></tr></table><div style="display:flex;gap:12mm;margin:2mm 0;font-size:13pt"><span>\u7269\u4EF6\u7DE8\u865F\uFF1A${value("propertyNo")}</span><span>KEY\u7DE8\u865F\uFF1A${value("key")}</span><span>\u73FE\u6CC1\uFF1A${value("currentState")}</span></div><div style="display:grid;grid-template-columns:58% 42%;gap:4mm"><section><div style="font-size:22pt;margin:2mm 0">\u7E3D\u50F9\uFF1A<b class="red" style="font-size:36pt">${value("price")}\u842C</b></div><table><tr><th class="blue">\u9762\u7A4D</th><td class="left">\u5EFA\u576A\uFF1A${value("buildingPing")}\u576A<br/>\u5BA4\u5167\u576A\uFF1A${value("indoorPing")}\u576A<br/>\u571F\u5730\u576A\uFF1A${value("landPing")}\u576A</td></tr><tr><th class="blue">\u57FA\u672C\u8CC7\u6599</th><td class="left">\u7A2E\u985E\uFF1A${value("type")}<br/>\u683C\u5C40\uFF1A${value("layout")}<br/>\u6A13\u5C64\uFF1A${value("floor")}<br/>\u5C4B\u9F61\uFF1A${escapeHtml(ageOf(record))}<br/>\u671D\u5411\uFF1A${escapeHtml(directionShort(record.direction))}<br/>\u8ECA\u4F4D\uFF1A${value("parking")}<br/>\u7BA1\u7406\u8CBB\uFF1A${value("managementFee")}</td></tr><tr><th class="blue">\u74B0\u5883</th><td class="left">\u81E8\u8DEF\uFF1A${value("road")}\u3000\u9762\u5BEC\uFF1A${value("frontage")}\u3000\u6DF1\u5EA6\uFF1A${value("depth")}<br/>\u4F7F\u7528\u5206\u5340\uFF1A${value("zoning")}\u3000\u5EFA\u853D\uFF0F\u5BB9\u7A4D\uFF1A${value("coverage")}\uFF0F${value("far")}</td></tr><tr><th class="blue">\u91CD\u9EDE\u8AAA\u660E</th><td class="left" style="height:65mm">${value("notes")}</td></tr></table></section><aside><div class="blue" style="padding:3mm;text-align:center;font-size:18pt">\u7167\u7247</div><div style="height:105mm;border:1px solid #555;display:grid;place-items:center">${photo ? `<img src="${photo}" style="width:100%;height:100%;object-fit:cover">` : "\u5C1A\u7121\u7167\u7247"}</div><div class="blue" style="padding:3mm;text-align:center;font-size:18pt;margin-top:4mm">\u6848\u4EF6\u8CC7\u6599</div><table><tr><th>\u958B\u767C</th><td>${value("developer")}</td></tr><tr><th>\u59D4\u8A17\u671F\u9593</th><td>${date("entrustStart")}\uFF5E${date("entrustEnd")}</td></tr><tr><th>\u9032\u6848\u65E5\u671F</th><td>${date("reportDate")}</td></tr></table></aside></div></div>`;
+    const colorSheet = `<div class="page"><header><div style="display:flex;align-items:end;justify-content:space-between"><b style="font-size:24pt">\u53F0\u6176\u4E0D\u52D5\u7522</b><h1 style="font-size:32pt">\u92B7\u552E\u8CC7\u6599\u8868</h1><b>\u53F0\u5357\u6587\u5316\u5D07\u660E\u52A0\u76DF\u5E97</b></div><p style="text-align:center;margin:2mm 0 3mm">\u9023\u57CE\u4E0D\u52D5\u7522\u958B\u767C\u6709\u9650\u516C\u53F8\u3000\u53F0\u5357\u5E02\u6771\u5340\u5D07\u660E\u8DEF520\u865F\u300006-3356699</p></header><table><tr><th class="blue" style="width:12mm">\u6848\u540D</th><td style="font-size:20pt;font-weight:700">${value("caseName")}</td><th class="blue" style="width:12mm">\u5730\u5740</th><td style="font-size:15pt">${value("address")}</td></tr></table><div style="display:flex;gap:12mm;margin:2mm 0;font-size:13pt"><span>\u7269\u4EF6\u7DE8\u865F\uFF1A${value("propertyNo")}</span><span>KEY\u7DE8\u865F\uFF1A${value("key")}</span><span>\u73FE\u6CC1\uFF1A${value("currentState")}</span></div><div style="display:grid;grid-template-columns:58% 42%;gap:4mm"><section><div style="font-size:22pt;margin:2mm 0">\u7E3D\u50F9\uFF1A<b class="red" style="font-size:36pt">${value("price")}\u842C</b></div><table><tr><th class="blue">\u9762\u7A4D</th><td class="left">\u5EFA\u576A\uFF1A${value("buildingPing")}\u576A<br/>\u5BA4\u5167\u576A\uFF1A${value("indoorPing")}\u576A<br/>\u571F\u5730\u576A\uFF1A${value("landPing")}\u576A</td></tr><tr><th class="blue">\u57FA\u672C\u8CC7\u6599</th><td class="left">\u7A2E\u985E\uFF1A${value("type")}<br/>\u683C\u5C40\uFF1A${value("layout")}<br/>\u6A13\u5C64\uFF1A${value("floor")}<br/>\u5C4B\u9F61\uFF1A${escapeHtml2(ageOf(record))}<br/>\u671D\u5411\uFF1A${escapeHtml2(directionShort(record.direction))}<br/>\u8ECA\u4F4D\uFF1A${value("parking")}<br/>\u7BA1\u7406\u8CBB\uFF1A${value("managementFee")}</td></tr><tr><th class="blue">\u74B0\u5883</th><td class="left">\u81E8\u8DEF\uFF1A${value("road")}\u3000\u9762\u5BEC\uFF1A${value("frontage")}\u3000\u6DF1\u5EA6\uFF1A${value("depth")}<br/>\u4F7F\u7528\u5206\u5340\uFF1A${value("zoning")}\u3000\u5EFA\u853D\uFF0F\u5BB9\u7A4D\uFF1A${value("coverage")}\uFF0F${value("far")}</td></tr><tr><th class="blue">\u91CD\u9EDE\u8AAA\u660E</th><td class="left" style="height:65mm">${value("notes")}</td></tr></table></section><aside><div class="blue" style="padding:3mm;text-align:center;font-size:18pt">\u7167\u7247</div><div style="height:105mm;border:1px solid #555;display:grid;place-items:center">${photo ? `<img src="${photo}" style="width:100%;height:100%;object-fit:cover">` : "\u5C1A\u7121\u7167\u7247"}</div><div class="blue" style="padding:3mm;text-align:center;font-size:18pt;margin-top:4mm">\u6848\u4EF6\u8CC7\u6599</div><table><tr><th>\u958B\u767C</th><td>${value("developer")}</td></tr><tr><th>\u59D4\u8A17\u671F\u9593</th><td>${date("entrustStart")}\uFF5E${date("entrustEnd")}</td></tr><tr><th>\u9032\u6848\u65E5\u671F</th><td>${date("reportDate")}</td></tr></table></aside></div></div>`;
     const cover = `<div class="page" style="padding:14mm"><table style="height:270mm"><tr style="height:34mm"><td colspan="4"><h1 style="font-size:40pt">\u65B0\u9032\u8CC7\u6599</h1></td></tr><tr><th style="width:22mm;font-size:18pt">\u6848\u540D</th><td colspan="3" style="font-size:21pt;font-weight:700">${value("caseName")}</td></tr><tr><th style="font-size:18pt">\u5730\u5740</th><td colspan="3" style="font-size:18pt">${value("address")}</td></tr><tr><th>\u7D93\u7D00<br/>\u71DF\u696D\u54E1</th><td style="font-size:18pt">\u958B\u767C\u3000${value("developer")}</td><th>\u5E95\u50F9</th><td>${value("price")}\u842C</td></tr><tr><th rowspan="7" style="font-size:24pt">\u5951<br/>\u7D04<br/>\u7D00<br/>\u9304</th><th>\u5951\u7D04\u7DE8\u865F</th><th>\u65E5\u671F\uFF0F\u59D4\u8A17\u8D77\u8A16\u65E5</th><th>\u7528\u9014</th></tr><tr><td>${value("propertyNo")}</td><td>${date("entrustStart")}\uFF5E${date("entrustEnd")}</td><td>\u958B\u50F9${value("price")}\u842C</td></tr><tr><td>\u9032\u6848\u65E5\u671F</td><td>${date("reportDate")}</td><td>\u2014</td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr style="height:85mm"><th style="font-size:22pt">\u5167<br/>\u9644<br/>\u6587<br/>\u4EF6</th><td colspan="3" class="left" style="font-size:16pt;line-height:2">\u2605\u4E3B\u7D04\u3000${value("propertyNo")}<br/>\u2605\u5951\u8B8A\u3000${value("contractChangeNo")}<br/>\u2605\u539F\u7A3F\uFF0F\u8349\u7A3F<br/>\u2605\u571F\u5730\u6B0A\u72C0\uFF0F\u5EFA\u7269\u6B0A\u72C0<br/>\u25CE\u4F7F\u7528\u5206\u5340<br/>\u25CE\u6388\u6B0A\u66F8</td></tr></table></div>`;
     const checked = (condition) => condition ? "\u2611" : "\u25A1";
     const bottomSource = record.coverBottomSource || "\u4E3B\u7D04";
-    const bottomText = record.coverBottomPrice ? `${escapeHtml(bottomSource)}${escapeHtml(record.coverBottomPrice)}\u842C` : "";
-    const percentText = record.coverBottomPercent ? `${escapeHtml(record.coverPercentSource || "\u4E3B\u7D04")}${escapeHtml(record.coverBottomPercent)}%` : "";
+    const bottomText = record.coverBottomPrice ? `${escapeHtml2(bottomSource)}${escapeHtml2(record.coverBottomPrice)}\u842C` : "";
+    const percentText = record.coverBottomPercent ? `${escapeHtml2(record.coverPercentSource || "\u4E3B\u7D04")}${escapeHtml2(record.coverBottomPercent)}%` : "";
     const coverChangeNo = String(record.coverChangeNo || "").trim();
     const hasCoverChange = !!coverChangeNo && !isImportedDashPlaceholder(coverChangeNo);
     const coverNoChange = record.coverNoChange === "\u7121\u5951\u8B8A" && !hasCoverChange;
@@ -51848,13 +51868,13 @@ ${xrefOffset}
     <div class="document-wrap"><div class="vertical-label document-label"><span>\u5167</span><span>\u9644</span><span>\u6587</span><span>\u4EF6</span><span>\u4E4B</span><span>\u6B63</span><span>\u672C</span></div><div class="document-content">
       <div class="stars">\u2605\u4E3B\u7D04\u3000<span class="red">${value("propertyNo")}</span>\u3000\u2605\u5951\u8B8A\u3000<span class="red">${coverNoChange ? "\u7121\u5951\u8B8A" : isImportedDashPlaceholder(record.coverChangeNo) ? "\uFF0D" : value("coverChangeNo")}</span></div>
       <div class="stars">\u2605\u539F\u7A3F/\u8349\u7A3F\uFF1B</div>
-      <div class="stars">\u2605\u571F\u5730\u6B0A\u72C0\xD7<span class="form-box">${escapeHtml(record.landTitleCount || "")}</span>\u5F35/\u5EFA\u7269\u6B0A\u72C0\xD7<span class="form-box">${escapeHtml(record.buildingTitleCount || "")}</span>\u5F35/<span class="form-box">${record.titleUndertaking === "\u6709\u5207\u7D50" ? "\u2713" : ""}</span>\u5207\u7D50</div>
+      <div class="stars">\u2605\u571F\u5730\u6B0A\u72C0\xD7<span class="form-box">${escapeHtml2(record.landTitleCount || "")}</span>\u5F35/\u5EFA\u7269\u6B0A\u72C0\xD7<span class="form-box">${escapeHtml2(record.buildingTitleCount || "")}</span>\u5F35/<span class="form-box">${record.titleUndertaking === "\u6709\u5207\u7D50" ? "\u2713" : ""}</span>\u5207\u7D50</div>
       <div>\u25CE \u4F7F\u7528\u5206\u5340:\u5982\u679C\u92B7\u552E\u571F\u5730\u70BA\u7A7A\u767D*\u5FC5\u7533\u8ACB\u3002</div>
       <div class="sub"><span class="form-box">${coverZoningHouseBox}</span>\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u623F\u5B50\u4E0D\u9700\u8981</div>
-      <div class="sub">\u25CF\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u90FD\u5E02\u571F\u5730,\u9700\u7533\u8ACB\u5206\u5340\u7533\u8ACB\u65E5\u671F\uFF1A<span class="form-box cover-date-box">${escapeHtml(coverZoningDateBox)}</span></div>
-      <div class="sub">\u25CF\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u90FD\u5E02\u571F\u5730,\u4E14\u5DF2\u9644\u5206\u5340\u8B49\u660E\xD7<span class="form-box">${escapeHtml(coverZoningCountBox)}</span>\u5F35</div>
+      <div class="sub">\u25CF\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u90FD\u5E02\u571F\u5730,\u9700\u7533\u8ACB\u5206\u5340\u7533\u8ACB\u65E5\u671F\uFF1A<span class="form-box cover-date-box">${escapeHtml2(coverZoningDateBox)}</span></div>
+      <div class="sub">\u25CF\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u90FD\u5E02\u571F\u5730,\u4E14\u5DF2\u9644\u5206\u5340\u8B49\u660E\xD7<span class="form-box">${escapeHtml2(coverZoningCountBox)}</span>\u5F35</div>
       <div class="sub">\u25CF\u6B64\u7269\u4EF6\u70BA\u92B7\u552E\u571F\u5730\uFF0C\u8B04\u672C<span class="form-box">${coverZoningDeedBox}</span>\u5DF2\u6A19\u793A--\u4E0D\u7528\u9644\u4E0A\u4F7F\u7528\u5206\u5340</div>
-      <div>\u25CE \u2605\u6388\u6B0A\u66F8:<span class="form-box">${record.authorizationStatus === "\u7F3A\u6388" ? "\u2713" : ""}</span>\u7F3A\u6388/<span class="form-box">${record.authorizationStatus === "\u7121\u9700\u8981" ? "\u2713" : ""}</span>\u7121\u9700\u8981/\u5DF2\u9644\u4E0A\u6B78\u6A94(\u5F71\u672C\xD7<span class="form-box">${escapeHtml(record.authorizationCopyCount || (record.authorizationCopyType === "\u5F71\u672C" ? "1" : ""))}</span>\u5F35/\u6B63\u672C\xD7<span class="form-box">${escapeHtml(record.authorizationOriginalCount || (record.authorizationCopyType === "\u6B63\u672C" ? "1" : ""))}</span>\u5F35)</div>
+      <div>\u25CE \u2605\u6388\u6B0A\u66F8:<span class="form-box">${record.authorizationStatus === "\u7F3A\u6388" ? "\u2713" : ""}</span>\u7F3A\u6388/<span class="form-box">${record.authorizationStatus === "\u7121\u9700\u8981" ? "\u2713" : ""}</span>\u7121\u9700\u8981/\u5DF2\u9644\u4E0A\u6B78\u6A94(\u5F71\u672C\xD7<span class="form-box">${escapeHtml2(record.authorizationCopyCount || (record.authorizationCopyType === "\u5F71\u672C" ? "1" : ""))}</span>\u5F35/\u6B63\u672C\xD7<span class="form-box">${escapeHtml2(record.authorizationOriginalCount || (record.authorizationCopyType === "\u6B63\u672C" ? "1" : ""))}</span>\u5F35)</div>
     </div></div>
   </div></div>`;
     const frame = document.createElement("iframe");
