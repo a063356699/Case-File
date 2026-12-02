@@ -3431,7 +3431,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V554</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V555</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -3448,7 +3448,7 @@ export default function Home() {
     </header>}
 
     {!internalView && tab === "active" && systemExpiryReminders.length > 0 && <div className="system-expiry-reminder"><b>系統到期提醒</b>{systemExpiryReminders.map(item => <span key={item.label}>{item.label}：{displayRocDate(item.date)} 到期{item.date < today() ? "（已到期）" : item.leadDays === 30 ? "（30天內）" : "（明天到期）"}</span>)}</div>}
-    {!internalView && tab === "active" && <PropertyBookReview records={records} settings={settings} openRequest={bookReviewOpenRequest} submit={submitBookReviews} openRecord={setEditing}/>}
+    {!internalView && <PropertyBookReview records={records} settings={settings} openRequest={bookReviewOpenRequest} submit={submitBookReviews} openRecord={setEditing} visible={tab === "active"}/>}
     {monthlyProgressOpen && <MonthlyConfirmationProgress records={cloudConfirmationRecords || active} people={settings.personnel} lastLogins={frontLastLogins} close={() => setMonthlyProgressOpen(false)}/>}
     {!internalView && tab === "active" && <BusinessReportInbox records={cloudConfirmationRecords || active} resolve={resolveMonthlyPropertyReport} changeReport={changeMonthlyPropertyReport} archive={(record, status) => setArchiveChoice({ record, status, date: today(), salesPerson: record.salesPerson || "", reason: record.archiveReason || "" })}/>}
     {showingPublic && publicUnlocked && publicScope === "mine" && publicPerson && <MonthlyPropertyReport records={myProperties} person={publicPerson} submit={submitMonthlyPropertyReports} holdUntil={publicReportHoldUntil}/>}
@@ -5293,7 +5293,7 @@ function CellContent({ record: r, column: k, dailyMode = false, highlightNotes =
   return <>{cellValue(r, k) || "—"}</>;
 }
 
-function PropertyBookReview({ records, settings, openRequest, submit, openRecord }: { records: RecordItem[]; settings: Settings; openRequest: number; submit: (reviews: Array<{ record: RecordItem; status: string }>) => void; openRecord: (record: RecordItem) => void }) {
+function PropertyBookReview({ records, settings, openRequest, submit, openRecord, visible }: { records: RecordItem[]; settings: Settings; openRequest: number; submit: (reviews: Array<{ record: RecordItem; status: string }>) => void; openRecord: (record: RecordItem) => void; visible: boolean }) {
   const cycleStart = normalizeDateInput(settings.bookReviewCurrentDate || "") || "2026-07-30";
   const nextCheckDate = normalizeDateInput(settings.bookReviewNextDate || "") || "2026-09-30";
   const reviewCycle = today() >= cycleStart ? `book-${cycleStart}` : "";
@@ -5314,7 +5314,7 @@ function PropertyBookReview({ records, settings, openRequest, submit, openRecord
   useEffect(() => { if (!scannerOpen) { streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null; return; } let stopped = false, timer = 0; const start = async () => { const Detector = (window as any).BarcodeDetector; try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); streamRef.current = stream; if (!videoRef.current) return; videoRef.current.srcObject = stream; await videoRef.current.play(); const detector = Detector ? new Detector({ formats: ["qr_code"] }) : null; timer = window.setInterval(async () => { if (stopped || !videoRef.current || videoRef.current.readyState < 2) return; let raw = ""; if (detector) { const codes = await detector.detect(videoRef.current); raw = codes[0]?.rawValue || ""; } if (!raw) raw = decodeWithJsQR(videoRef.current, videoRef.current.videoWidth, videoRef.current.videoHeight); if (raw) locateCode(raw); }, 500); } catch { alert("無法開啟相機，請允許相機權限或改用上傳QR圖片"); setScannerOpen(false); } }; start(); return () => { stopped = true; if (timer) clearInterval(timer); streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null; }; }, [scannerOpen]);
   useEffect(() => { const close = (event: KeyboardEvent) => { if (event.key !== "Escape" || !reviewVisible) return; event.stopImmediatePropagation(); if (scannerOpen) setScannerOpen(false); else setReviewVisible(false); }; window.addEventListener("keydown", close, true); return () => window.removeEventListener("keydown", close, true); }, [reviewVisible, scannerOpen]);
   // 全數完成時按鈕與視窗都隱藏；下一輪日期到或有新待確認物件時才再次顯示。
-  if (!reviewVisible || !dueRecords.length) return null;
+  if (!visible || !reviewVisible || !dueRecords.length) return null;
   const statusOf = (record: RecordItem) => record.bookLocationType || "架上";
   const bookAreaOrder = ["北區", "東區", "中西區", "南區", "永康區", "安平區", "仁德區", "安南區", "其他區", "外縣市"];
   const groupedDueRecords = bookAreaOrder.map(area => ({ area, items: dueRecords.filter(record => areaCategory(record) === area) })).filter(group => group.items.length);

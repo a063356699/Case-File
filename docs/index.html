@@ -48800,7 +48800,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V554" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V555" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -48890,7 +48890,7 @@ ${changedLabels}
           item.date < today() ? "\uFF08\u5DF2\u5230\u671F\uFF09" : item.leadDays === 30 ? "\uFF0830\u5929\u5167\uFF09" : "\uFF08\u660E\u5929\u5230\u671F\uFF09"
         ] }, item.label))
       ] }),
-      !internalView && tab === "active" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyBookReview, { records, settings, openRequest: bookReviewOpenRequest, submit: submitBookReviews, openRecord: setEditing }),
+      !internalView && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyBookReview, { records, settings, openRequest: bookReviewOpenRequest, submit: submitBookReviews, openRecord: setEditing, visible: tab === "active" }),
       monthlyProgressOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyConfirmationProgress, { records: cloudConfirmationRecords || active, people: settings.personnel, lastLogins: frontLastLogins, close: () => setMonthlyProgressOpen(false) }),
       !internalView && tab === "active" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BusinessReportInbox, { records: cloudConfirmationRecords || active, resolve: resolveMonthlyPropertyReport, changeReport: changeMonthlyPropertyReport, archive: (record, status) => setArchiveChoice({ record, status, date: today(), salesPerson: record.salesPerson || "", reason: record.archiveReason || "" }) }),
       showingPublic && publicUnlocked && publicScope === "mine" && publicPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyPropertyReport, { records: myProperties, person: publicPerson, submit: submitMonthlyPropertyReports, holdUntil: publicReportHoldUntil }),
@@ -53483,7 +53483,7 @@ ${xrefOffset}
     }
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: cellValue(r, k) || "\u2014" });
   }
-  function PropertyBookReview({ records, settings, openRequest, submit, openRecord }) {
+  function PropertyBookReview({ records, settings, openRequest, submit, openRecord, visible }) {
     const cycleStart = normalizeDateInput(settings.bookReviewCurrentDate || "") || "2026-07-30";
     const nextCheckDate = normalizeDateInput(settings.bookReviewNextDate || "") || "2026-09-30";
     const reviewCycle = today() >= cycleStart ? `book-${cycleStart}` : "";
@@ -53642,7 +53642,7 @@ ${xrefOffset}
       window.addEventListener("keydown", close, true);
       return () => window.removeEventListener("keydown", close, true);
     }, [reviewVisible, scannerOpen]);
-    if (!reviewVisible || !dueRecords.length) return null;
+    if (!visible || !reviewVisible || !dueRecords.length) return null;
     const statusOf = (record) => record.bookLocationType || "\u67B6\u4E0A";
     const bookAreaOrder = ["\u5317\u5340", "\u6771\u5340", "\u4E2D\u897F\u5340", "\u5357\u5340", "\u6C38\u5EB7\u5340", "\u5B89\u5E73\u5340", "\u4EC1\u5FB7\u5340", "\u5B89\u5357\u5340", "\u5176\u4ED6\u5340", "\u5916\u7E23\u5E02"];
     const groupedDueRecords = bookAreaOrder.map((area) => ({ area, items: dueRecords.filter((record) => areaCategory(record) === area) })).filter((group) => group.items.length);
