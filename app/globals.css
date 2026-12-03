@@ -2122,6 +2122,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .active-lead-table td.daily-updated-cell.col-road .road-lines,.active-lead-table td.daily-updated-cell.col-road .road-lines *,.active-lead-table td.daily-updated-cell.col-frontage .measure-value,.active-lead-table td.daily-updated-cell.col-frontage .measure-value *,.active-lead-table td.daily-updated-cell.col-depth .measure-value,.active-lead-table td.daily-updated-cell.col-depth .measure-value *{color:#e00000!important;font-weight:900!important}
 .active-lead-table .measure-number{display:inline!important;white-space:nowrap!important}
 .archive-cleanup-table th.archive-cleanup-copy-header{white-space:normal!important;line-height:1.2!important;min-width:112px!important}
-.archive-cleanup-copy-header>span,.archive-cleanup-copy-header>b{display:block!important;white-space:nowrap!important}
-.archive-cleanup-copy-header>b{margin-top:3px!important}
+.archive-cleanup-copy-header>span,.archive-cleanup-copy-header>.archive-cleanup-copy-action{display:block!important;white-space:nowrap!important}
+.archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
+.archive-cleanup-table .archive-cleanup-copy-action:hover{transform:none!important;text-decoration:underline!important}
 .archive-cleanup-houseinfor-header>span{display:block!important;white-space:nowrap!important;line-height:1.05!important}

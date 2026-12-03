@@ -2129,8 +2129,9 @@ html,body{max-width:100%;overflow-x:hidden}
 .active-lead-table td.daily-updated-cell.col-road .road-lines,.active-lead-table td.daily-updated-cell.col-road .road-lines *,.active-lead-table td.daily-updated-cell.col-frontage .measure-value,.active-lead-table td.daily-updated-cell.col-frontage .measure-value *,.active-lead-table td.daily-updated-cell.col-depth .measure-value,.active-lead-table td.daily-updated-cell.col-depth .measure-value *{color:#e00000!important;font-weight:900!important}
 .active-lead-table .measure-number{display:inline!important;white-space:nowrap!important}
 .archive-cleanup-table th.archive-cleanup-copy-header{white-space:normal!important;line-height:1.2!important;min-width:112px!important}
-.archive-cleanup-copy-header>span,.archive-cleanup-copy-header>b{display:block!important;white-space:nowrap!important}
-.archive-cleanup-copy-header>b{margin-top:3px!important}
+.archive-cleanup-copy-header>span,.archive-cleanup-copy-header>.archive-cleanup-copy-action{display:block!important;white-space:nowrap!important}
+.archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
+.archive-cleanup-table .archive-cleanup-copy-action:hover{transform:none!important;text-decoration:underline!important}
 .archive-cleanup-houseinfor-header>span{display:block!important;white-space:nowrap!important;line-height:1.05!important}
 </style>
 </head>
@@ -46631,9 +46632,15 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       const compared = aValue.localeCompare(bValue, "zh-Hant");
       return archiveCleanupSort.direction === "asc" ? compared : -compared;
     });
-    const archiveCleanupHeader = (key, label) => key === "bookDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header archive-cleanup-copy-header", title: "\u9EDE\u4E00\u4E0B\u8907\u88FD\u65E5\u671F\u3001\u4E0B\u67B6\u539F\u56E0\u3001\u6848\u540D\u3001\u5730\u5740\u8868\u683C", onClick: () => void copyPendingArchiveBookList(), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: label }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u8907\u88FD\u8868\u683C \u29C9" })
+    const archiveCleanupHeader = (key, label) => key === "bookDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header archive-cleanup-copy-header", title: "\u9EDE\u4E00\u4E0B\u4F9D\u6B64\u6B04\u6392\u5E8F", onClick: () => toggleArchiveCleanupSort(key), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        label,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: archiveCleanupSort.key === key ? archiveCleanupSort.direction === "asc" ? " \u2191" : " \u2193" : " \u2195" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "archive-cleanup-copy-action", title: "\u8907\u88FD\u65E5\u671F\u3001\u4E0B\u67B6\u539F\u56E0\u3001\u6848\u540D\u3001\u5730\u5740\u8868\u683C", onClick: (event) => {
+        event.stopPropagation();
+        void copyPendingArchiveBookList();
+      }, children: "\u8907\u88FD\u8868\u683C \u29C9" })
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: `archive-cleanup-sort-header${key === "houseinforDownDate" ? " archive-cleanup-houseinfor-header" : ""}`, onClick: () => toggleArchiveCleanupSort(key), children: [
       key === "houseinforDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "HOUSE" }),
@@ -48800,7 +48807,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V556" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V557" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
