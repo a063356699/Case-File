@@ -2138,9 +2138,10 @@ html,body{max-width:100%;overflow-x:hidden}
 .led-manager-toolbar{justify-content:flex-end}.led-editor-row{grid-template-columns:minmax(260px,360px) minmax(420px,1fr) 220px}.led-color-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important}.led-color-controls>button{grid-column:auto!important}.led-manager-foot{justify-content:flex-end!important}
 .led-use-latest-button.changed{border:3px solid #d5202d!important;background:#fff1f1!important;color:#c81725!important;font-weight:1000!important;box-shadow:0 0 0 2px #d5202d22!important}
 .led-line-editor{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.led-screen-preview{box-sizing:content-box;width:288px;height:24px;overflow:hidden;border:3px solid #61717a;border-radius:4px;background:#000}.led-screen-preview input{box-sizing:border-box!important;display:block!important;width:288px!important;height:24px!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;background:#000!important;font-family:"Microsoft JhengHei",sans-serif!important;font-size:12pt!important;font-weight:400!important;line-height:24px!important;white-space:nowrap!important;box-shadow:none!important;text-shadow:none!important}.led-line-editor small{font-size:12px;font-weight:900}.led-line-editor.fits small{color:#28715f}.led-line-editor.too-wide .led-screen-preview{border-color:#dc2434;box-shadow:0 0 0 3px #dc243426}.led-line-editor.too-wide small{color:#d41425}.led-line-editor.too-wide input{background:#180000!important}
-.led-color-controls>.led-remove-button{align-self:center!important;width:38px!important;height:38px!important;padding:0!important;border:2px solid #d32635!important;border-radius:50%!important;background:#fff!important;color:#d32635!important;font-size:28px!important;font-weight:900!important;line-height:30px!important}.led-color-controls>.led-remove-button:hover{background:#d32635!important;color:#fff!important}
+.led-color-controls:has(>.led-remove-button){position:relative!important;padding-right:28px!important}.led-color-controls:has(>.led-remove-button)>.led-use-latest-button{margin-right:0!important}.led-color-controls>.led-remove-button{position:absolute!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;width:22px!important;height:22px!important;padding:0!important;border:1.5px solid #d32635!important;border-radius:50%!important;background:#fff!important;color:#d32635!important;font-size:18px!important;font-weight:900!important;line-height:17px!important}.led-color-controls>.led-remove-button:hover{background:#d32635!important;color:#fff!important}
+.led-editor-row.needs-attention{border:3px solid #d5202d!important;background:#fff8f8!important;box-shadow:0 0 0 2px #d5202d18!important}.led-attention-reason{display:inline-flex;width:max-content;padding:3px 8px;border-radius:999px;background:#d5202d;color:#fff;font-size:13px;font-weight:900}
 .window-showcase-header-button{border:1px solid #347bb1!important;background:#e3f1fb!important;color:#205f8d!important;font-weight:900!important}.window-showcase-header-button.needs-update{border:3px solid #d5202d!important;background:#fff1f1!important;color:#c81725!important;box-shadow:0 0 0 2px #d5202d22!important}.window-showcase-backdrop{z-index:1210!important}.window-showcase-modal{display:flex!important;flex-direction:column!important;width:min(1680px,98vw)!important;max-width:none!important;height:min(900px,95vh)!important;padding:0!important;overflow:hidden!important}.window-showcase-head{flex:0 0 auto;padding:18px 24px!important}.window-showcase-head h2{margin:3px 0 0;font-size:25px}.window-showcase-body{display:grid;grid-template-columns:minmax(780px,1fr) minmax(340px,430px);gap:14px;flex:1;min-height:0;padding:16px;background:#eef3f7}.window-showcase-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;min-height:0}.window-showcase-grid article{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #bdccda;border-radius:10px;background:#fff}.window-showcase-grid article>header{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#e8f1f8;font-size:20px}.window-showcase-grid article>header button{width:28px;height:28px;padding:0;border:0;background:transparent;color:#df303b;font-size:27px;font-weight:900;line-height:25px}.window-showcase-case-link{margin:14px 12px 7px;padding:0;border:0;background:transparent;color:#075fd2;font-size:16px;font-weight:900;line-height:1.35;text-align:left;text-decoration:underline;overflow-wrap:anywhere}.window-showcase-grid article>small{margin:4px 12px 12px;color:#405161;font-weight:800}.window-showcase-grid article>strong{margin:auto 12px 12px;color:#d11f2c;font-size:13px}.window-showcase-grid article.stale{border:3px solid #d52835;background:#fff4f4}.window-showcase-add{flex:1;margin:10px;border:2px dashed #aabccc;border-radius:10px;background:#fafcfe;color:#536a7e;font-size:18px;font-weight:900}.window-showcase-history{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid #bdccda;border-radius:12px;background:#fff}.window-showcase-history h3{margin:0;padding:13px 17px;background:#e8f1f8;font-size:22px}.window-showcase-history>div{overflow-y:auto;padding:6px 15px}.window-showcase-history article{display:grid;grid-template-columns:52px 1fr;gap:4px 9px;padding:10px 0;border-bottom:1px solid #dbe3e9}.window-showcase-history article>b{grid-row:1/3;align-self:start;padding:4px 6px;border-radius:6px;color:#fff;text-align:center}.window-showcase-history article>b.added{background:#58a83c}.window-showcase-history article>b.removed{background:#db3b43}.window-showcase-history article>span{font-weight:800}.window-showcase-history article>small{color:#70808d}.window-showcase-history p{color:#748591;text-align:center}.window-showcase-picker{flex:0 0 auto;padding:12px 20px;border-top:1px solid #d4dfe6;border-bottom:1px solid #d4dfe6;background:#fff}.window-showcase-picker>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.window-showcase-picker>input{width:100%;padding:10px 12px}.window-showcase-picker>section{display:flex;gap:8px;margin-top:8px;overflow-x:auto}.window-showcase-picker>section>button{display:grid;flex:0 0 260px;gap:3px;padding:9px 11px;border:1px solid #bacbd7;border-radius:8px;background:#f8fbfd;text-align:left}.window-showcase-picker>section>button span{font-weight:900}.window-showcase-picker>section>button small{color:#617482}@media(max-width:1100px){.window-showcase-body{grid-template-columns:1fr;overflow-y:auto}.window-showcase-grid{min-height:650px}.window-showcase-history{max-height:300px}}
-.window-showcase-replace{margin:auto 10px 10px;padding:6px 9px;border:1px solid #4e88ae;border-radius:7px;background:#eef7fc;color:#286887;font-weight:900}.window-showcase-grid article.stale .window-showcase-replace{margin-top:0}.window-showcase-grid article.stale>strong{margin:4px 12px 7px}
+.window-showcase-card-actions{display:flex;align-items:center;gap:5px}.window-showcase-grid article>header .window-showcase-replace-mini{width:27px;height:25px;border:1px solid #4e88ae;border-radius:6px;background:#fff;color:#286887;font-size:13px;line-height:22px}.window-showcase-grid article>header .window-showcase-remove{width:25px;height:25px;color:#df303b;font-size:24px;line-height:21px}.window-showcase-grid article.stale .window-showcase-case-link{margin:7px 10px 4px}.window-showcase-grid article.stale>strong{display:block;margin:0 10px 5px;padding:4px 6px;border-radius:5px;background:#d52835;color:#fff;font-size:12px;line-height:1.25}.window-showcase-grid article.stale>small{margin:0 10px 5px}
 .archive-cleanup-copy-header>span,.archive-cleanup-copy-header>.archive-cleanup-copy-action{display:block!important;white-space:nowrap!important}
 .archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
 .archive-cleanup-table .archive-cleanup-copy-action:hover{transform:none!important;text-decoration:underline!important}
@@ -45813,7 +45814,7 @@ ${String(ex)}`);
     const onRecords = (0, import_react.useMemo)(() => managed.filter(isLedCurrentlyOn), [managed]);
     const missingRecords = (0, import_react.useMemo)(() => managed.filter((record) => !isLedNoNeed(record) && !String(record.led || "").trim()), [managed]);
     const noNeedRecords = (0, import_react.useMemo)(() => managed.filter(isLedNoNeed), [managed]);
-    const [tab, setTab] = (0, import_react.useState)("on");
+    const [tab, setTab] = (0, import_react.useState)(() => noNeedRecords.some(ledNeedsUpdate) ? "off" : missingRecords.length ? "missing" : "on");
     const [drafts, setDrafts] = (0, import_react.useState)(() => {
       const next = {};
       managed.forEach((record, index) => {
@@ -45942,9 +45943,12 @@ ${String(ex)}`);
         visible.map((record) => {
           const draft = drafts[record.id] || { text: ledDefaultText(record), color: "#ffffff" };
           const latestPending = ledContentNeedsUpdate(record) && draft.text.trim() !== ledDefaultText(record);
-          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: "led-editor-row", children: [
+          const needsAttention = ledNeedsUpdate(record) || tab === "missing";
+          const attentionText = record._ledSnapshotActive === "1" && !isLedCurrentlyOn(record) ? "\u5F85\u5F9E LED \u64A4\u4E0B" : record._ledSnapshotActive !== "1" && isLedCurrentlyOn(record) ? "\u5F85\u65B0\u589E\u81F3 LED" : ledContentNeedsUpdate(record) ? "\u6848\u540D\uFF0F\u7E3D\u50F9\u5DF2\u8B8A\u66F4" : tab === "missing" ? "\u5C1A\u672A\u8A2D\u5B9A LED" : "";
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: `led-editor-row${needsAttention ? " needs-attention" : ""}`, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-case-info", children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: record.propertyNo }),
+              attentionText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { className: "led-attention-reason", children: attentionText }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "led-case-link", onClick: () => openRecord(record), children: stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
                 record.address || "\u672A\u586B\u5730\u5740",
@@ -46061,21 +46065,23 @@ ${String(ex)}`);
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: record ? `occupied${stale ? " stale" : ""}` : "empty", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: index + 1 }),
-              record && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", title: "\u79FB\u9664\u6AE5\u7A97\u7269\u4EF6", onClick: () => removeRecord(index, record), children: "\xD7" })
+              record && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "window-showcase-card-actions", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "window-showcase-replace-mini", title: "\u66F4\u63DB\u7269\u4EF6", onClick: () => setPickingSlot(index), children: "\u63DB" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "window-showcase-remove", title: "\u79FB\u9664\u6AE5\u7A97\u7269\u4EF6", onClick: () => removeRecord(index, record), children: "\xD7" })
+              ] })
             ] }),
             record ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "window-showcase-case-link", onClick: () => openRecord(record), children: stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
-                "\u59D4\u8A17\u5230\u671F\uFF1A",
-                displayRocDate(record.entrustEnd) || "\u672A\u586B"
-              ] }),
               stale && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", { children: [
                 displayRocDate(record.archived || record._archiveActionDate || ""),
                 " ",
                 staleStatus,
                 staleReason
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "window-showcase-replace", onClick: () => setPickingSlot(index), children: "\u66F4\u63DB\u7269\u4EF6" })
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
+                "\u59D4\u8A17\u5230\u671F\uFF1A",
+                displayRocDate(record.entrustEnd) || "\u672A\u586B"
+              ] })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "window-showcase-add", onClick: () => setPickingSlot(index), children: "\uFF0B \u65B0\u589E\u7269\u4EF6" })
           ] }, index);
         }) }),
@@ -49196,7 +49202,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V577" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V580" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
