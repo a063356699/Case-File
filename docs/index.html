@@ -46829,10 +46829,21 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
     const sortedPendingArchiveCleanup = [...pendingArchiveCleanup].sort((a, b) => {
       if (!archiveCleanupSort.key) return 0;
       const key = archiveCleanupSort.key;
-      const aValue = key === "case" ? String(a.record.caseName || a.record.propertyNo || "") : a.record[key] ? "1" : "0";
-      const bValue = key === "case" ? String(b.record.caseName || b.record.propertyNo || "") : b.record[key] ? "1" : "0";
-      const compared = aValue.localeCompare(bValue, "zh-Hant");
-      return archiveCleanupSort.direction === "asc" ? compared : -compared;
+      if (key === "case") {
+        const compared2 = String(a.record.caseName || a.record.propertyNo || "").localeCompare(String(b.record.caseName || b.record.propertyNo || ""), "zh-Hant");
+        return archiveCleanupSort.direction === "asc" ? compared2 : -compared2;
+      }
+      const taskRank = (record) => {
+        const applicable = archiveCleanupTasks(record).some((task) => task.key === key);
+        if (!applicable) return 2;
+        return archiveCleanupTaskIsDone(record, key) ? 1 : 0;
+      };
+      const aRank = taskRank(a.record);
+      const bRank = taskRank(b.record);
+      if (aRank === 2 || bRank === 2) return aRank === bRank ? 0 : aRank === 2 ? 1 : -1;
+      const compared = aRank - bRank;
+      if (compared) return archiveCleanupSort.direction === "asc" ? compared : -compared;
+      return String(a.record.caseName || a.record.propertyNo || "").localeCompare(String(b.record.caseName || b.record.propertyNo || ""), "zh-Hant");
     });
     const archiveCleanupHeader = (key, label) => key === "bookDownDate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", { className: "archive-cleanup-sort-header archive-cleanup-copy-header", title: "\u9EDE\u4E00\u4E0B\u4F9D\u6B64\u6B04\u6392\u5E8F", onClick: () => toggleArchiveCleanupSort(key), children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
@@ -49013,7 +49024,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V570" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V571" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
