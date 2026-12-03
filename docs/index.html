@@ -2128,6 +2128,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .active-lead-table td.col-road small,.active-lead-table td.col-frontage .measure-value small,.active-lead-table td.col-depth .measure-value small{display:inline!important;margin:0 0 0 1px!important;white-space:nowrap!important}
 .active-lead-table td.daily-updated-cell.col-road .road-lines,.active-lead-table td.daily-updated-cell.col-road .road-lines *,.active-lead-table td.daily-updated-cell.col-frontage .measure-value,.active-lead-table td.daily-updated-cell.col-frontage .measure-value *,.active-lead-table td.daily-updated-cell.col-depth .measure-value,.active-lead-table td.daily-updated-cell.col-depth .measure-value *{color:#e00000!important;font-weight:900!important}
 .active-lead-table .measure-number{display:inline!important;white-space:nowrap!important}
+.led-header-button{border:1px solid #4e8791!important;background:#dff2f3!important;color:#155d66!important;font-weight:900!important}.led-header-button.needs-update{border-color:#d63b3b!important;background:#d92f36!important;color:#fff!important;box-shadow:0 0 0 3px #d92f3620!important}.led-manager-backdrop{z-index:1200!important}.led-manager-modal{display:flex!important;flex-direction:column!important;width:min(1500px,97vw)!important;max-width:none!important;height:min(900px,94vh)!important;padding:0!important;overflow:hidden!important}.led-manager-head{flex:0 0 auto;padding:20px 24px 15px!important;background:#f8fbfd;border-bottom:1px solid #d6e1e8}.led-manager-head h2{margin:4px 0;font-size:27px}.led-manager-head p{margin:0;color:#687884}.led-manager-tabs{display:flex;gap:10px;padding:14px 22px 0;background:#fff}.led-manager-tabs button{display:flex;align-items:center;gap:10px;padding:11px 18px;border:1px solid #b9cad5;border-radius:11px 11px 0 0;background:#f5f8fa;color:#345064;font-weight:900}.led-manager-tabs button b{min-width:27px;padding:2px 8px;border-radius:999px;background:#fff;color:#345064}.led-manager-tabs button.selected{border-color:#2b7974;background:#def2ec;color:#116057}.led-manager-toolbar{display:flex;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid #d9e4e8;border-bottom:1px solid #d9e4e8;background:#f5faf9}.led-manager-toolbar>span{flex:1;color:#536c72;font-weight:700}.led-manager-toolbar button{padding:9px 15px}.led-editor-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 20px;background:#eef3f5}.led-editor-row{display:grid;grid-template-columns:minmax(260px,360px) minmax(420px,1fr) 310px;gap:14px;align-items:center;margin-bottom:11px;padding:12px;border:1px solid #ccd8df;border-radius:12px;background:#fff}.led-case-info{display:grid;gap:3px;min-width:0}.led-case-info b{color:#1e5873}.led-case-info span{font-size:17px;font-weight:900;overflow-wrap:anywhere}.led-case-info small{color:#70808a;line-height:1.4}.led-line-preview{padding:10px 12px;border:2px solid #333;border-radius:5px;background:#000}.led-line-preview input{width:100%;padding:3px 2px;border:0!important;outline:0!important;background:#000!important;font-family:"Microsoft JhengHei",sans-serif;font-size:26px;font-weight:800;line-height:1.25;box-shadow:none!important}.led-color-controls{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center}.led-color-controls>input[type=color]{width:44px;height:38px;padding:2px;border:1px solid #aebdc6;border-radius:7px;background:#fff}.led-color-controls>div{display:flex;gap:5px}.led-color-controls>div button{width:27px;height:27px;padding:0;border:2px solid #7d8a90;border-radius:50%}.led-color-controls>div button.selected{outline:3px solid #238c80;outline-offset:1px}.led-color-controls>button{grid-column:1/-1;padding:7px 10px}.led-empty{display:grid;place-items:center;min-height:220px;border:2px dashed #bdcbd2;border-radius:14px;background:#fff;color:#71828c;font-size:18px;font-weight:800}.led-manager-foot{flex:0 0 auto!important}.led-manager-foot>span{flex:1;color:#526772}.led-copy-button{background:#177f73!important;border-color:#177f73!important}.led-copy-button:hover{background:#12685f!important}@media(max-width:1050px){.led-editor-row{grid-template-columns:1fr}.led-color-controls{grid-template-columns:44px 1fr}.led-manager-toolbar{align-items:stretch;flex-wrap:wrap}.led-manager-toolbar>span{flex-basis:100%}}
 .archive-cleanup-table th.archive-cleanup-copy-header{white-space:normal!important;line-height:1.2!important;min-width:112px!important}
 .archive-cleanup-copy-header>span,.archive-cleanup-copy-header>.archive-cleanup-copy-action{display:block!important;white-space:nowrap!important}
 .archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
@@ -45768,6 +45769,140 @@ ${String(ex)}`);
     goldExposure: "",
     photos: []
   };
+  var LED_LINE_COLORS = ["#ffe500", "#2f6bff", "#24d8d1", "#ffffff", "#55e86a", "#ff45e6"];
+  var isLedProperty = (record) => /^(?:LA|EA)/i.test(String(record.propertyNo || "").trim());
+  var isLedNoNeed = (record) => String(record.bookLocationType || "").trim() === "\u65C15" || String(record.led || "").trim() === "\u65C15";
+  var isLedCurrentlyOn = (record) => isActiveCommission(record) && isLedProperty(record) && !isLedNoNeed(record) && Boolean(String(record.led || "").trim());
+  var ledLatestPrice = (record) => String(record.reducedPrice || record.price || "").replace(/\s*萬(?:元)?\s*/g, "").trim();
+  var ledDefaultText = (record) => {
+    const price = ledLatestPrice(record);
+    return `${stripRestoredDisplay(record.caseName) || record.propertyNo || "\u672A\u547D\u540D\u6848\u4EF6"}${price ? `\u3000${price}\u842C` : ""}`;
+  };
+  var ledNeedsUpdate = (record) => Boolean(record._ledSnapshotSavedAt) && (record._ledSnapshotCaseName !== stripRestoredDisplay(record.caseName || "") || record._ledSnapshotPrice !== ledLatestPrice(record) || record._ledSnapshotActive !== (isLedCurrentlyOn(record) ? "1" : "0"));
+  function LedManagerModal({ records, setRecords, close, notify }) {
+    const managed = (0, import_react.useMemo)(() => records.filter((record) => isLedProperty(record) && isActiveCommission(record)), [records]);
+    const onRecords = (0, import_react.useMemo)(() => managed.filter(isLedCurrentlyOn), [managed]);
+    const missingRecords = (0, import_react.useMemo)(() => managed.filter((record) => !isLedNoNeed(record) && !String(record.led || "").trim()), [managed]);
+    const noNeedRecords = (0, import_react.useMemo)(() => managed.filter(isLedNoNeed), [managed]);
+    const [tab, setTab] = (0, import_react.useState)("on");
+    const [drafts, setDrafts] = (0, import_react.useState)(() => {
+      const next = {};
+      managed.forEach((record, index) => {
+        next[record.id] = { text: record._ledText || ledDefaultText(record), color: record._ledColor || LED_LINE_COLORS[index % LED_LINE_COLORS.length] };
+      });
+      return next;
+    });
+    const visible = tab === "on" ? onRecords : tab === "missing" ? missingRecords : noNeedRecords;
+    const updateDraft = (id, patch) => setDrafts((previous) => ({ ...previous, [id]: { ...previous[id] || { text: "", color: LED_LINE_COLORS[0] }, ...patch } }));
+    const restoreDefaults = () => setDrafts((previous) => {
+      const next = { ...previous };
+      managed.forEach((record, index) => {
+        next[record.id] = { text: ledDefaultText(record), color: LED_LINE_COLORS[index % LED_LINE_COLORS.length] };
+      });
+      return next;
+    });
+    const save = () => {
+      const stamp = (/* @__PURE__ */ new Date()).toISOString();
+      setRecords((previous) => previous.map((record) => {
+        if (!isLedProperty(record)) return record;
+        const draft = drafts[record.id];
+        return {
+          ...record,
+          ...draft ? { _ledText: draft.text.trim(), _ledColor: draft.color } : {},
+          _ledSnapshotCaseName: stripRestoredDisplay(record.caseName || ""),
+          _ledSnapshotPrice: ledLatestPrice(record),
+          _ledSnapshotActive: isLedCurrentlyOn(record) ? "1" : "0",
+          _ledSnapshotSavedAt: stamp,
+          lastModifiedAt: stamp
+        };
+      }));
+      notify("LED\u5167\u5BB9\u5DF2\u5132\u5B58");
+      close();
+    };
+    const copyLedContent = async () => {
+      if (!onRecords.length) {
+        notify("\u76EE\u524D\u6C92\u6709\u53EF\u8907\u88FD\u7684 LED \u7269\u4EF6");
+        return;
+      }
+      const lines = onRecords.map((record) => ({ text: (drafts[record.id]?.text || ledDefaultText(record)).trim(), color: drafts[record.id]?.color || record._ledColor || "#ffffff" })).filter((line) => line.text);
+      const plain = lines.map((line) => line.text).join("\n");
+      const escaped = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const html = `<div style="background:#000000;padding:6px;font-family:'Microsoft JhengHei',sans-serif;font-size:20pt;line-height:1.25">${lines.map((line) => `<div style="color:${line.color};white-space:pre">${escaped(line.text)}</div>`).join("")}</div>`;
+      try {
+        if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+          await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
+        } else throw new Error("rich clipboard unavailable");
+      } catch {
+        const holder = document.createElement("div");
+        holder.contentEditable = "true";
+        holder.style.cssText = "position:fixed;left:-9999px;top:0";
+        holder.innerHTML = html;
+        document.body.appendChild(holder);
+        const range = document.createRange();
+        range.selectNodeContents(holder);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        document.execCommand("copy");
+        selection?.removeAllRanges();
+        holder.remove();
+      }
+      notify(`\u5DF2\u8907\u88FD ${lines.length} \u7B46 LED \u5167\u5BB9\uFF08\u542B\u984F\u8272\uFF09`);
+    };
+    const tabButton = (key, label, count) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { type: "button", className: tab === key ? "selected" : "", onClick: () => setTab(key), children: [
+      label,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: count })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop led-manager-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "modal led-manager-modal", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head led-manager-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "LED \u7BA1\u7406" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "LED \u986F\u793A\u5167\u5BB9" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "\u53EA\u5217\u51FA LA\u3001EA \u7269\u4EF6\uFF1B\u7B2C\u4E00\u884C\u96FB\u8A71\u4E0D\u5305\u542B\u5728\u8907\u88FD\u5167\u5BB9\u5167\u3002" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "close", onClick: close, children: "\xD7" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-manager-tabs", children: [
+        tabButton("on", "\u76EE\u524D\u6709\u4E0A LED", onRecords.length),
+        tabButton("missing", "\u61C9\u8A72\u8981\u4E0A\u9084\u6C92\u4E0A", missingRecords.length),
+        tabButton("off", "\u4E0D\u7528\u4E0A", noNeedRecords.length)
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-manager-toolbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: tab === "on" ? "\u4E0B\u65B9\u9ED1\u5E95\u5C31\u662F\u8907\u88FD\u5230 LED \u7684\u5167\u5BB9\uFF1B\u6BCF\u4E00\u884C\u53EF\u81EA\u884C\u6539\u6587\u5B57\u8207\u984F\u8272\u3002" : tab === "missing" ? "LED\uFF08\u5C08\uFF09\u7A7A\u767D\u7684\u59D4\u8A17\u4E2D\u7269\u4EF6\u3002" : "LED\uFF08\u5C08\uFF09\u586B\u65C15\uFF0C\u6216\u7269\u4EF6\u672C\u4F4D\u7F6E\u70BA\u65C15\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: restoreDefaults, children: "\u6062\u5FA9\u9810\u8A2D" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary led-copy-button", onClick: () => void copyLedContent(), children: "\u8907\u88FD LED \u5167\u5BB9" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-editor-list", children: [
+        visible.map((record) => {
+          const draft = drafts[record.id] || { text: ledDefaultText(record), color: "#ffffff" };
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: "led-editor-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-case-info", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: record.propertyNo }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
+                record.address || "\u672A\u586B\u5730\u5740",
+                "\u3000\u6700\u65B0\u7E3D\u50F9\uFF1A",
+                ledLatestPrice(record) || "\u2014",
+                ledLatestPrice(record) ? "\u842C" : ""
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "led-line-preview", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { "aria-label": `${record.propertyNo} LED\u6587\u5B57`, value: draft.text, onChange: (event) => updateDraft(record.id, { text: event.target.value }), style: { color: draft.color } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-color-controls", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "color", "aria-label": `${record.propertyNo} LED\u984F\u8272`, value: draft.color, onChange: (event) => updateDraft(record.id, { color: event.target.value }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: LED_LINE_COLORS.map((color) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", "aria-label": `\u9078\u64C7\u984F\u8272 ${color}`, className: draft.color.toLowerCase() === color ? "selected" : "", style: { background: color }, onClick: () => updateDraft(record.id, { color }) }, color)) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => updateDraft(record.id, { text: ledDefaultText(record) }), children: "\u5957\u7528\u6700\u65B0\u6848\u540D\u8207\u7E3D\u50F9" })
+            ] })
+          ] }, record.id);
+        }),
+        !visible.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "led-empty", children: "\u9019\u4E00\u985E\u76EE\u524D\u6C92\u6709\u7269\u4EF6" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-foot led-manager-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u5132\u5B58\u5F8C\u6703\u4FDD\u7559\u6BCF\u7B46\u81EA\u8A02\u6587\u5B57\u8207\u984F\u8272\uFF1B\u6848\u540D\u3001\u7E3D\u50F9\u6216\u4E0A\u4E0B\u67B6\u6709\u8B8A\u52D5\u6642\u6703\u63D0\u9192\u300CLED\u9808\u66F4\u65B0\u300D\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: close, children: "\u53D6\u6D88" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: save, children: "\u5132\u5B58 LED \u8A2D\u5B9A" })
+      ] })
+    ] }) });
+  }
   function Home() {
     const [internalView] = (0, import_react.useState)(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "internal");
     const [records, setRecords] = (0, import_react.useState)([]);
@@ -45794,6 +45929,7 @@ ${String(ex)}`);
     const [advancedFilter, setAdvancedFilter] = (0, import_react.useState)(() => blankAdvancedFilter());
     const [bookReviewOpenRequest, setBookReviewOpenRequest] = (0, import_react.useState)(0);
     const [monthlyProgressOpen, setMonthlyProgressOpen] = (0, import_react.useState)(false);
+    const [ledManagerOpen, setLedManagerOpen] = (0, import_react.useState)(false);
     const [cloudConfirmationRecords, setCloudConfirmationRecords] = (0, import_react.useState)(null);
     const [frontLastLogins, setFrontLastLogins] = (0, import_react.useState)({});
     const [editing, setEditing] = (0, import_react.useState)(null);
@@ -48829,13 +48965,15 @@ ${changedLabels}
       setTourItems(items);
       setTourModifiedAt((/* @__PURE__ */ new Date()).toISOString());
     };
+    const ledOnCount = records.filter(isLedCurrentlyOn).length;
+    const ledUpdateCount = records.filter(ledNeedsUpdate).length;
     const showingPublic = internalView || tab === "public";
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", { lang: "zh-Hant-TW", className: internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : "", children: [
       !internalView && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "topbar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V559" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V560" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -48858,6 +48996,7 @@ ${changedLabels}
               "\u7269\u4EF6\u672C\u78BA\u8A8D ",
               bookReviewDueCount
             ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: `led-header-button${ledUpdateCount ? " needs-update" : ""}`, onClick: () => setLedManagerOpen(true), children: ledUpdateCount ? `LED\u9808\u66F4\u65B0 ${ledUpdateCount}` : `LED ${ledOnCount}` }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "ppt-export-button action-ppt", onClick: () => {
               setPptShowExtras(false);
               setPptPickerOpen(true);
@@ -49125,6 +49264,7 @@ ${changedLabels}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setShowingFollowUpOpen(false), children: "\u5B8C\u6210" })
         ] })
       ] }) }),
+      ledManagerOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LedManagerModal, { records, setRecords, close: () => setLedManagerOpen(false), notify: flash }),
       dealCompletionReminderOpen && tab !== "public" && pendingDealCompletion.length > 0 && !expiryReminderOpen && !websitePoReminderOpen && !missingDataReminderOpen && !archiveCleanupReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop archive-cleanup-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal archive-cleanup-modal", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [

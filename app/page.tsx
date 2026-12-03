@@ -21,6 +21,7 @@ type CloudSession = { accessToken: string; refreshToken?: string; email?: string
 type IntakeData = { id: string; values: Record<string, string>; propertyKind: "房屋" | "純土地"; createdAt: string; modifiedAt?: string; raw?: string; linkedRecordId?: string; enteredAt?: string; groupViewDate?: string; printedForSalesAt?: string };
 type TourItem = { id: string; recordId?: string; sequence: string; temporary?: boolean; data: RecordItem };
 type TourHistory = { id: string; date: string; title: string; items: TourItem[]; completedAt: string };
+type LedDraft = { text: string; color: string };
 
 const STORAGE_KEY = "property-desk-v1";
 const SETTINGS_KEY = "property-desk-settings-v1";
@@ -1081,6 +1082,89 @@ const sample: RecordItem = {
   windowAd: "櫥窗 A2", led: "LED-07", homeWeb: "W-024", price5168: "5168-024", goldExposure: "", photos: [],
 };
 
+const LED_LINE_COLORS = ["#ffe500", "#2f6bff", "#24d8d1", "#ffffff", "#55e86a", "#ff45e6"];
+const isLedProperty = (record: RecordItem) => /^(?:LA|EA)/i.test(String(record.propertyNo || "").trim());
+const isLedNoNeed = (record: RecordItem) => String(record.bookLocationType || "").trim() === "旁5" || String(record.led || "").trim() === "旁5";
+const isLedCurrentlyOn = (record: RecordItem) => isActiveCommission(record) && isLedProperty(record) && !isLedNoNeed(record) && Boolean(String(record.led || "").trim());
+const ledLatestPrice = (record: RecordItem) => String(record.reducedPrice || record.price || "").replace(/\s*萬(?:元)?\s*/g, "").trim();
+const ledDefaultText = (record: RecordItem) => {
+  const price = ledLatestPrice(record);
+  return `${stripRestoredDisplay(record.caseName) || record.propertyNo || "未命名案件"}${price ? `　${price}萬` : ""}`;
+};
+const ledNeedsUpdate = (record: RecordItem) => Boolean(record._ledSnapshotSavedAt) && (
+  record._ledSnapshotCaseName !== stripRestoredDisplay(record.caseName || "") ||
+  record._ledSnapshotPrice !== ledLatestPrice(record) ||
+  record._ledSnapshotActive !== (isLedCurrentlyOn(record) ? "1" : "0")
+);
+
+function LedManagerModal({ records, setRecords, close, notify }: { records: RecordItem[]; setRecords: Dispatch<SetStateAction<RecordItem[]>>; close: () => void; notify: (text: string) => void }) {
+  const managed = useMemo(() => records.filter(record => isLedProperty(record) && isActiveCommission(record)), [records]);
+  const onRecords = useMemo(() => managed.filter(isLedCurrentlyOn), [managed]);
+  const missingRecords = useMemo(() => managed.filter(record => !isLedNoNeed(record) && !String(record.led || "").trim()), [managed]);
+  const noNeedRecords = useMemo(() => managed.filter(isLedNoNeed), [managed]);
+  const [tab, setTab] = useState<"on" | "missing" | "off">("on");
+  const [drafts, setDrafts] = useState<Record<string, LedDraft>>(() => {
+    const next: Record<string, LedDraft> = {};
+    managed.forEach((record, index) => {
+      next[record.id] = { text: record._ledText || ledDefaultText(record), color: record._ledColor || LED_LINE_COLORS[index % LED_LINE_COLORS.length] };
+    });
+    return next;
+  });
+  const visible = tab === "on" ? onRecords : tab === "missing" ? missingRecords : noNeedRecords;
+  const updateDraft = (id: string, patch: Partial<LedDraft>) => setDrafts(previous => ({ ...previous, [id]: { ...(previous[id] || { text: "", color: LED_LINE_COLORS[0] }), ...patch } }));
+  const restoreDefaults = () => setDrafts(previous => {
+    const next = { ...previous };
+    managed.forEach((record, index) => { next[record.id] = { text: ledDefaultText(record), color: LED_LINE_COLORS[index % LED_LINE_COLORS.length] }; });
+    return next;
+  });
+  const save = () => {
+    const stamp = new Date().toISOString();
+    setRecords(previous => previous.map(record => {
+      if (!isLedProperty(record)) return record;
+      const draft = drafts[record.id];
+      return {
+        ...record,
+        ...(draft ? { _ledText: draft.text.trim(), _ledColor: draft.color } : {}),
+        _ledSnapshotCaseName: stripRestoredDisplay(record.caseName || ""),
+        _ledSnapshotPrice: ledLatestPrice(record),
+        _ledSnapshotActive: isLedCurrentlyOn(record) ? "1" : "0",
+        _ledSnapshotSavedAt: stamp,
+        lastModifiedAt: stamp
+      };
+    }));
+    notify("LED內容已儲存");
+    close();
+  };
+  const copyLedContent = async () => {
+    if (!onRecords.length) { notify("目前沒有可複製的 LED 物件"); return; }
+    const lines = onRecords.map(record => ({ text: (drafts[record.id]?.text || ledDefaultText(record)).trim(), color: drafts[record.id]?.color || record._ledColor || "#ffffff" })).filter(line => line.text);
+    const plain = lines.map(line => line.text).join("\n");
+    const escaped = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const html = `<div style="background:#000000;padding:6px;font-family:'Microsoft JhengHei',sans-serif;font-size:20pt;line-height:1.25">${lines.map(line => `<div style="color:${line.color};white-space:pre">${escaped(line.text)}</div>`).join("")}</div>`;
+    try {
+      if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
+      } else throw new Error("rich clipboard unavailable");
+    } catch {
+      const holder = document.createElement("div"); holder.contentEditable = "true"; holder.style.cssText = "position:fixed;left:-9999px;top:0"; holder.innerHTML = html; document.body.appendChild(holder);
+      const range = document.createRange(); range.selectNodeContents(holder); const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range); document.execCommand("copy"); selection?.removeAllRanges(); holder.remove();
+    }
+    notify(`已複製 ${lines.length} 筆 LED 內容（含顏色）`);
+  };
+  const tabButton = (key: "on" | "missing" | "off", label: string, count: number) => <button type="button" className={tab === key ? "selected" : ""} onClick={() => setTab(key)}>{label}<b>{count}</b></button>;
+  return <div className="modal-backdrop led-manager-backdrop"><section className="modal led-manager-modal">
+    <div className="modal-head led-manager-head"><div><span>LED 管理</span><h2>LED 顯示內容</h2><p>只列出 LA、EA 物件；第一行電話不包含在複製內容內。</p></div><button className="close" onClick={close}>×</button></div>
+    <div className="led-manager-tabs">{tabButton("on", "目前有上 LED", onRecords.length)}{tabButton("missing", "應該要上還沒上", missingRecords.length)}{tabButton("off", "不用上", noNeedRecords.length)}</div>
+    <div className="led-manager-toolbar"><span>{tab === "on" ? "下方黑底就是複製到 LED 的內容；每一行可自行改文字與顏色。" : tab === "missing" ? "LED（專）空白的委託中物件。" : "LED（專）填旁5，或物件本位置為旁5。"}</span><button type="button" onClick={restoreDefaults}>恢復預設</button><button type="button" className="primary led-copy-button" onClick={() => void copyLedContent()}>複製 LED 內容</button></div>
+    <div className="led-editor-list">{visible.map(record => { const draft = drafts[record.id] || { text: ledDefaultText(record), color: "#ffffff" }; return <article className="led-editor-row" key={record.id}>
+      <div className="led-case-info"><b>{record.propertyNo}</b><span>{stripRestoredDisplay(record.caseName) || "未命名案件"}</span><small>{record.address || "未填地址"}　最新總價：{ledLatestPrice(record) || "—"}{ledLatestPrice(record) ? "萬" : ""}</small></div>
+      <div className="led-line-preview"><input aria-label={`${record.propertyNo} LED文字`} value={draft.text} onChange={event => updateDraft(record.id, { text: event.target.value })} style={{ color: draft.color }}/></div>
+      <div className="led-color-controls"><input type="color" aria-label={`${record.propertyNo} LED顏色`} value={draft.color} onChange={event => updateDraft(record.id, { color: event.target.value })}/><div>{LED_LINE_COLORS.map(color => <button type="button" key={color} aria-label={`選擇顏色 ${color}`} className={draft.color.toLowerCase() === color ? "selected" : ""} style={{ background: color }} onClick={() => updateDraft(record.id, { color })}/>)}</div><button type="button" onClick={() => updateDraft(record.id, { text: ledDefaultText(record) })}>套用最新案名與總價</button></div>
+    </article>; })}{!visible.length && <div className="led-empty">這一類目前沒有物件</div>}</div>
+    <div className="modal-foot led-manager-foot"><span>儲存後會保留每筆自訂文字與顏色；案名、總價或上下架有變動時會提醒「LED須更新」。</span><button type="button" onClick={close}>取消</button><button type="button" className="primary" onClick={save}>儲存 LED 設定</button></div>
+  </section></div>;
+}
+
 export default function Home() {
   const [internalView] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "internal");
   const [records, setRecords] = useState<RecordItem[]>([]);
@@ -1107,6 +1191,7 @@ export default function Home() {
   const [advancedFilter, setAdvancedFilter] = useState<AdvancedFilter>(() => blankAdvancedFilter());
   const [bookReviewOpenRequest, setBookReviewOpenRequest] = useState(0);
   const [monthlyProgressOpen, setMonthlyProgressOpen] = useState(false);
+  const [ledManagerOpen, setLedManagerOpen] = useState(false);
   // The management confirmation panels must use the just-read cloud snapshot,
   // rather than waiting for React's normal records state update.
   const [cloudConfirmationRecords, setCloudConfirmationRecords] = useState<RecordItem[] | null>(null);
@@ -3438,12 +3523,14 @@ export default function Home() {
   const updateTourTitle = (title: string) => { setTourTitle(title); setTourModifiedAt(new Date().toISOString()); };
   const updateTourItems = (items: TourItem[]) => { setTourItems(items); setTourModifiedAt(new Date().toISOString()); };
 
+  const ledOnCount = records.filter(isLedCurrentlyOn).length;
+  const ledUpdateCount = records.filter(ledNeedsUpdate).length;
   const showingPublic = internalView || tab === "public";
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V559</small></h1></div>
-      <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V560</small></h1></div>
+      <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledUpdateCount ? " needs-update" : ""}`} onClick={() => setLedManagerOpen(true)}>{ledUpdateCount ? `LED須更新 ${ledUpdateCount}` : `LED ${ledOnCount}`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
       <button className={tab === "archive" ? "active" : ""} onClick={() => setTab("archive")}>封存{pendingArchiveCleanup.length > 0 && <small className="archive-pending-count">待下架 {pendingArchiveCleanup.length}</small>}</button>
@@ -3483,6 +3570,7 @@ export default function Home() {
 
     {showingFollowUpOpen && tab === "active" && <div className="modal-backdrop"><div className="modal showing-follow-up-modal"><div className="modal-head"><div><span>委託中案件</span><h2>帶看追蹤 {showingFollowUpRecords.length}</h2></div><button className="close" onClick={() => setShowingFollowUpOpen(false)}>×</button></div><div className="showing-follow-up-table"><div className="showing-follow-up-heading"><b>案件</b><b>開發</b><b>追蹤日期</b><b>紀錄</b><b>操作</b></div>{sortActiveRecords(showingFollowUpRecords).map(record => <div className="showing-follow-up-row" key={record.id}><section><b>{record.caseName || record.propertyNo}</b><small>{record.propertyNo}　{record.address}</small></section><span className="showing-follow-up-developer">{developerFullNameText(record.developer) || "—"}</span><strong>{displayRocDate(record.showingFollowUpDueDate) || "—"}</strong><input className="showing-follow-up-note" type="text" value={record.showingFollowUpNote || ""} onChange={event => setRecords(previous => previous.map(item => item.id === record.id ? { ...item, showingFollowUpNote: event.target.value, lastModifiedAt: new Date().toISOString() } : item))} placeholder="輸入追蹤紀錄"/><div><button onClick={() => { setShowingFollowUpOpen(false); setEditing(record); }}>編輯</button><button onClick={() => clearShowingFollowUp(record)}>解除</button></div></div>)}{!showingFollowUpRecords.length && <p className="showing-follow-up-empty">目前沒有帶看追蹤案件</p>}</div><div className="modal-foot"><span>紀錄為帶看追蹤專用，不會帶入物件備註欄</span><button onClick={() => setShowingFollowUpOpen(false)}>完成</button></div></div></div>}
 
+    {ledManagerOpen && <LedManagerModal records={records} setRecords={setRecords} close={() => setLedManagerOpen(false)} notify={flash}/>} 
     {dealCompletionReminderOpen && tab !== "public" && pendingDealCompletion.length > 0 && !expiryReminderOpen && !websitePoReminderOpen && !missingDataReminderOpen && !archiveCleanupReminderOpen && <div className="modal-backdrop archive-cleanup-backdrop"><div className="modal archive-cleanup-modal"><div className="modal-head"><div><span>成交後續提醒</span><h2>有 {pendingDealCompletion.length} 筆成交案件尚未完成後續作業</h2></div><button className="close" onClick={() => setDealCompletionReminderOpen(false)}>×</button></div><div className="archive-cleanup-table-wrap"><table className="archive-cleanup-table deal-completion-table"><thead><tr><th>案件</th><th>開發／銷售</th>{dealCompletionTasks.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead><tbody>{pendingDealCompletion.map(({ record }) => <tr key={record.id}><td className="archive-cleanup-case-cell"><b>案名：{stripRestoredDisplay(record.caseName) || "未命名案件"}</b><small className="archive-cleanup-address">地址：{record.address || "—"}</small><small className="deal-completion-property-no">{record.propertyNo || "—"}</small><small className="deal-completion-status">{displayRocDate(record.archived || "")}成交下架</small></td><td className="deal-completion-people"><span>開發：{developerFullNameText(record.developer, settings.personnel) || "—"}</span><span>銷售：{record.salesPerson || "—"}</span></td>{dealCompletionTasks.map(([key]) => <td key={key}><button className={record[key] ? "archive-cleanup-done" : ""} onClick={() => completeDealTask(record, key)}>{record[key] ? "已完成" : "完成"}</button></td>)}</tr>)}</tbody></table></div><div className="modal-foot"><span>可點選「已完成」恢復為待完成</span><button onClick={() => setDealCompletionReminderOpen(false)}>稍後處理</button></div></div></div>}
 
     {missingDataReminderOpen && tab !== "public" && !expiryReminderOpen && <div className="modal-backdrop missing-data-reminder-backdrop"><div className="modal expiry-reminder-modal missing-data-reminder-modal"><div className="modal-head"><div><span>每日待補資料提醒</span><h2>{missingDataRecords.length ? `有 ${missingDataRecords.length} 筆物件尚待補資料` : "目前沒有待補資料"}</h2></div><button className="close" onClick={() => setMissingDataReminderOpen(false)}>×</button></div><div className="missing-data-table-wrap">{missingDataRecords.length ? <table className="missing-data-table"><thead><tr><th>物件編號</th><th>案名</th><th>地址</th><th>缺</th></tr></thead><tbody>{missingDataRecords.map(record => <tr key={record.id}><td>{record.propertyNo || "—"}</td><td><button className="missing-data-case-link" onClick={() => { setMissingDataReminderOpen(false); setEditing(record); }}>{record.caseName || "未命名案件"}</button></td><td>{record.address || "未填寫地址"}</td><td>{missingDataOf(record).join("　")}</td></tr>)}</tbody></table> : <div className="contact-empty">所有委託中物件資料均已補齊。</div>}</div><div className="modal-foot"><span>點選案名可直接前往補資料；仍有待補資料時，每天第一次開啟會提醒一次</span><button onClick={() => setMissingDataReminderOpen(false)}>稍後處理</button></div></div></div>}
