@@ -2126,3 +2126,10 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
 .archive-cleanup-table .archive-cleanup-copy-action:hover{transform:none!important;text-decoration:underline!important}
 .archive-cleanup-houseinfor-header>span{display:block!important;white-space:nowrap!important;line-height:1.05!important}
+.archive-cleanup-modal .archive-cleanup-table-wrap{overflow-x:hidden!important}
+.archive-cleanup-modal .archive-cleanup-table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+.archive-cleanup-modal .archive-cleanup-table th,.archive-cleanup-modal .archive-cleanup-table td{width:auto!important;min-width:0!important;padding-left:3px!important;padding-right:3px!important}
+.archive-cleanup-modal .archive-cleanup-table th:first-child,.archive-cleanup-modal .archive-cleanup-table td:first-child{width:300px!important;min-width:0!important;max-width:300px!important}
+.archive-cleanup-modal .archive-cleanup-case-cell{white-space:normal!important;overflow-wrap:anywhere!important}
+.archive-cleanup-modal .archive-cleanup-case-title{align-items:flex-start!important;white-space:normal!important}
+.archive-cleanup-modal .archive-cleanup-case-link,.archive-cleanup-modal .archive-cleanup-address,.archive-cleanup-modal .archive-cleanup-status{white-space:normal!important;overflow-wrap:anywhere!important}
