@@ -1098,6 +1098,21 @@ const ledNeedsUpdate = (record: RecordItem) => Boolean(record._ledSnapshotSavedA
 );
 const ledContentNeedsUpdate = (record: RecordItem) => Boolean(record._ledSnapshotSavedAt) && (record._ledSnapshotCaseName !== stripRestoredDisplay(record.caseName || "") || record._ledSnapshotPrice !== ledLatestPrice(record));
 
+function LedLineEditor({ label, value, color, onChange }: { label: string; value: string; color: string; onChange: (value: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [tooWide, setTooWide] = useState(false);
+  useEffect(() => {
+    const measure = () => { const input = inputRef.current; if (input) setTooWide(input.scrollWidth > input.clientWidth + 1); };
+    const frame = window.requestAnimationFrame(measure);
+    document.fonts?.ready.then(measure).catch(() => undefined);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <div className={`led-line-editor${tooWide ? " too-wide" : " fits"}`}>
+    <div className="led-screen-preview"><input ref={inputRef} aria-label={label} value={value} onChange={event => onChange(event.target.value)} style={{ color }}/></div>
+    <small>{tooWide ? "超出 LED 寬度，請自行刪字" : "可完整顯示（288 × 24）"}</small>
+  </div>;
+}
+
 function LedManagerModal({ records, setRecords, close, notify, openRecord }: { records: RecordItem[]; setRecords: Dispatch<SetStateAction<RecordItem[]>>; close: () => void; notify: (text: string) => void; openRecord: (record: RecordItem) => void }) {
   const managed = useMemo(() => records.filter(record => isLedProperty(record) && isActiveCommission(record)), [records]);
   const onRecords = useMemo(() => managed.filter(isLedCurrentlyOn), [managed]);
@@ -1179,7 +1194,7 @@ function LedManagerModal({ records, setRecords, close, notify, openRecord }: { r
     <div className="led-manager-toolbar"><button type="button" onClick={restoreDefaults}>恢復預設</button><button type="button" className="primary led-copy-button" onClick={() => void copyLedContent()}>複製 LED 內容</button></div>
     <div className="led-editor-list">{visible.map(record => { const draft = drafts[record.id] || { text: ledDefaultText(record), color: "#ffffff" }; const latestPending = ledContentNeedsUpdate(record) && draft.text.trim() !== ledDefaultText(record); return <article className="led-editor-row" key={record.id}>
       <div className="led-case-info"><b>{record.propertyNo}</b><button type="button" className="led-case-link" onClick={() => openRecord(record)}>{stripRestoredDisplay(record.caseName) || "未命名案件"}</button><small>{record.address || "未填地址"}　最新總價：{ledLatestPrice(record) || "—"}{ledLatestPrice(record) ? "萬" : ""}</small>{tab === "off" && <small className="led-no-need-reason">不用上內容：{record.led || "未填"}</small>}</div>
-      <div className="led-line-preview"><input aria-label={`${record.propertyNo} LED文字`} value={draft.text} onChange={event => updateDraft(record.id, { text: event.target.value })} style={{ color: draft.color }}/></div>
+      <LedLineEditor label={`${record.propertyNo} LED文字`} value={draft.text} color={draft.color} onChange={text => updateDraft(record.id, { text })}/>
       <div className="led-color-controls"><button type="button" className={latestPending ? "led-use-latest-button changed" : "led-use-latest-button"} onClick={() => updateDraft(record.id, { text: ledDefaultText(record) })}>{latestPending ? "案名／總價已變更，點此更新" : "更新為最新案名與總價"}</button>{tab === "missing" && <><button type="button" className="led-add-button" onClick={() => addToLed(record)}>新增 LED（{ledPostedToday()}）</button><button type="button" className="led-no-need-button" onClick={() => markLedNoNeed(record)}>不用上 LED</button></>}</div>
     </article>; })}{!visible.length && <div className="led-empty">這一類目前沒有物件</div>}</div>
     <div className="modal-foot led-manager-foot"><button type="button" onClick={close}>取消</button><button type="button" className="primary" onClick={save}>儲存 LED 設定</button></div>
@@ -3563,7 +3578,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V571</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V572</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>

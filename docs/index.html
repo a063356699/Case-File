@@ -2137,6 +2137,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .led-header-button.needs-update{border:3px solid #d5202d!important;background:#fff1f1!important;color:#c81725!important;font-weight:1000!important;box-shadow:0 0 0 2px #d5202d22!important}
 .led-manager-toolbar{justify-content:flex-end}.led-editor-row{grid-template-columns:minmax(260px,360px) minmax(420px,1fr) 220px}.led-color-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important}.led-color-controls>button{grid-column:auto!important}.led-manager-foot{justify-content:flex-end!important}
 .led-use-latest-button.changed{border:3px solid #d5202d!important;background:#fff1f1!important;color:#c81725!important;font-weight:1000!important;box-shadow:0 0 0 2px #d5202d22!important}
+.led-line-editor{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.led-screen-preview{box-sizing:content-box;width:288px;height:24px;overflow:hidden;border:3px solid #61717a;border-radius:4px;background:#000}.led-screen-preview input{box-sizing:border-box!important;display:block!important;width:288px!important;height:24px!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;background:#000!important;font-family:"Microsoft JhengHei",sans-serif!important;font-size:12pt!important;font-weight:400!important;line-height:24px!important;white-space:nowrap!important;box-shadow:none!important;text-shadow:none!important}.led-line-editor small{font-size:12px;font-weight:900}.led-line-editor.fits small{color:#28715f}.led-line-editor.too-wide .led-screen-preview{border-color:#dc2434;box-shadow:0 0 0 3px #dc243426}.led-line-editor.too-wide small{color:#d41425}.led-line-editor.too-wide input{background:#180000!important}
 .archive-cleanup-copy-header>span,.archive-cleanup-copy-header>.archive-cleanup-copy-action{display:block!important;white-space:nowrap!important}
 .archive-cleanup-table .archive-cleanup-copy-action{width:auto!important;margin:3px auto 0!important;padding:0!important;border:0!important;background:transparent!important;color:#28725b!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important}
 .archive-cleanup-table .archive-cleanup-copy-action:hover{transform:none!important;text-decoration:underline!important}
@@ -45787,6 +45788,23 @@ ${String(ex)}`);
   };
   var ledNeedsUpdate = (record) => Boolean(record._ledSnapshotSavedAt) && (record._ledSnapshotCaseName !== stripRestoredDisplay(record.caseName || "") || record._ledSnapshotPrice !== ledLatestPrice(record) || record._ledSnapshotActive !== (isLedCurrentlyOn(record) ? "1" : "0"));
   var ledContentNeedsUpdate = (record) => Boolean(record._ledSnapshotSavedAt) && (record._ledSnapshotCaseName !== stripRestoredDisplay(record.caseName || "") || record._ledSnapshotPrice !== ledLatestPrice(record));
+  function LedLineEditor({ label, value, color, onChange }) {
+    const inputRef = (0, import_react.useRef)(null);
+    const [tooWide, setTooWide] = (0, import_react.useState)(false);
+    (0, import_react.useEffect)(() => {
+      const measure = () => {
+        const input = inputRef.current;
+        if (input) setTooWide(input.scrollWidth > input.clientWidth + 1);
+      };
+      const frame = window.requestAnimationFrame(measure);
+      document.fonts?.ready.then(measure).catch(() => void 0);
+      return () => window.cancelAnimationFrame(frame);
+    }, [value]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `led-line-editor${tooWide ? " too-wide" : " fits"}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "led-screen-preview", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { ref: inputRef, "aria-label": label, value, onChange: (event) => onChange(event.target.value), style: { color } }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: tooWide ? "\u8D85\u51FA LED \u5BEC\u5EA6\uFF0C\u8ACB\u81EA\u884C\u522A\u5B57" : "\u53EF\u5B8C\u6574\u986F\u793A\uFF08288 \xD7 24\uFF09" })
+    ] });
+  }
   function LedManagerModal({ records, setRecords, close, notify, openRecord }) {
     const managed = (0, import_react.useMemo)(() => records.filter((record) => isLedProperty(record) && isActiveCommission(record)), [records]);
     const onRecords = (0, import_react.useMemo)(() => managed.filter(isLedCurrentlyOn), [managed]);
@@ -45919,7 +45937,7 @@ ${String(ex)}`);
                 record.led || "\u672A\u586B"
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "led-line-preview", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { "aria-label": `${record.propertyNo} LED\u6587\u5B57`, value: draft.text, onChange: (event) => updateDraft(record.id, { text: event.target.value }), style: { color: draft.color } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LedLineEditor, { label: `${record.propertyNo} LED\u6587\u5B57`, value: draft.text, color: draft.color, onChange: (text) => updateDraft(record.id, { text }) }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "led-color-controls", children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: latestPending ? "led-use-latest-button changed" : "led-use-latest-button", onClick: () => updateDraft(record.id, { text: ledDefaultText(record) }), children: latestPending ? "\u6848\u540D\uFF0F\u7E3D\u50F9\u5DF2\u8B8A\u66F4\uFF0C\u9EDE\u6B64\u66F4\u65B0" : "\u66F4\u65B0\u70BA\u6700\u65B0\u6848\u540D\u8207\u7E3D\u50F9" }),
               tab === "missing" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
@@ -49024,7 +49042,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V571" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V572" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
