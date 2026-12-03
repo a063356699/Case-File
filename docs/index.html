@@ -45857,7 +45857,7 @@ ${String(ex)}`);
       const lines = onRecords.map((record) => ({ text: (drafts[record.id]?.text || ledDefaultText(record)).trim(), color: drafts[record.id]?.color || record._ledColor || "#ffffff" })).filter((line) => line.text);
       const plain = lines.map((line) => line.text).join("\n");
       const escaped = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-      const html = `<div style="font-family:'Microsoft JhengHei',sans-serif;font-size:20pt;line-height:1.25">${lines.map((line) => `<div style="color:${line.color};white-space:pre">${escaped(line.text)}</div>`).join("")}</div>`;
+      const html = `<div style="font-family:'Microsoft JhengHei',sans-serif;font-size:12pt;line-height:1.25">${lines.map((line) => `<div style="color:${line.color};white-space:pre">${escaped(line.text)}</div>`).join("")}</div>`;
       try {
         if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
           await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })]);
@@ -49013,7 +49013,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V568" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V570" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
