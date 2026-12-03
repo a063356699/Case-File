@@ -1084,7 +1084,7 @@ const sample: RecordItem = {
 
 const LED_LINE_COLORS = ["#ffe500", "#2f6bff", "#24d8d1", "#ffffff", "#55e86a", "#ff45e6"];
 const isLedProperty = (record: RecordItem) => /^(?:LA|EA)/i.test(String(record.propertyNo || "").trim());
-const isLedNoNeed = (record: RecordItem) => String(record.bookLocationType || "").trim() === "旁5" || String(record.led || "").trim() === "旁5";
+const isLedNoNeed = (record: RecordItem) => record._ledNoNeed === "1" || String(record.bookLocationType || "").trim() === "旁5" || String(record.led || "").trim() === "旁5";
 const isLedCurrentlyOn = (record: RecordItem) => isActiveCommission(record) && isLedProperty(record) && !isLedNoNeed(record) && Boolean(String(record.led || "").trim());
 const ledLatestPrice = (record: RecordItem) => String(record.reducedPrice || record.price || "").replace(/\s*萬(?:元)?\s*/g, "").trim();
 const ledDefaultText = (record: RecordItem) => {
@@ -1118,11 +1118,18 @@ function LedManagerModal({ records, setRecords, close, notify, openRecord }: { r
     const draft = drafts[record.id] || { text: ledDefaultText(record), color: LED_LINE_COLORS[managed.findIndex(item => item.id === record.id) % LED_LINE_COLORS.length] || LED_LINE_COLORS[0] };
     setRecords(previous => previous.map(item => {
       if (item.id !== record.id) return item;
-      const updated = { ...item, led: ledPostedToday(), _ledText: draft.text.trim(), _ledColor: draft.color, lastModifiedAt: stamp };
+      const updated = { ...item, led: ledPostedToday(), _ledNoNeed: "", _ledText: draft.text.trim(), _ledColor: draft.color, lastModifiedAt: stamp };
       return { ...updated, _ledSnapshotCaseName: stripRestoredDisplay(updated.caseName || ""), _ledSnapshotPrice: ledLatestPrice(updated), _ledSnapshotActive: "1", _ledSnapshotSavedAt: stamp };
     }));
-    setTab("on");
     notify(`${record.propertyNo} 已新增 LED，LED欄位為 ${ledPostedToday()}`);
+  };
+  const markLedNoNeed = (record: RecordItem) => {
+    const content = window.prompt("請輸入不用上 LED 的內容", record.led || "旁5");
+    if (content === null) return;
+    const value = content.trim();
+    const stamp = new Date().toISOString();
+    setRecords(previous => previous.map(item => item.id === record.id ? { ...item, led: value, _ledNoNeed: "1", _ledSnapshotCaseName: stripRestoredDisplay(item.caseName || ""), _ledSnapshotPrice: ledLatestPrice(item), _ledSnapshotActive: "0", _ledSnapshotSavedAt: stamp, lastModifiedAt: stamp } : item));
+    notify(`${record.propertyNo} 已設為不用上 LED${value ? `：${value}` : ""}`);
   };
   const restoreDefaults = () => setDrafts(previous => {
     const next = { ...previous };
@@ -1169,9 +1176,9 @@ function LedManagerModal({ records, setRecords, close, notify, openRecord }: { r
     <div className="led-manager-tabs">{tabButton("on", "目前有上 LED", onRecords.length)}{tabButton("missing", "應該要上還沒上", missingRecords.length)}{tabButton("off", "不用上", noNeedRecords.length)}</div>
     <div className="led-manager-toolbar"><span>{tab === "on" ? "下方就是複製到 LED 的內容；每一行可自行改文字與顏色。" : tab === "missing" ? "LED（專）空白的委託中物件。" : "LED（專）填旁5，或物件本位置為旁5。"}</span><button type="button" onClick={restoreDefaults}>恢復預設</button><button type="button" className="primary led-copy-button" onClick={() => void copyLedContent()}>複製 LED 內容</button></div>
     <div className="led-editor-list">{visible.map(record => { const draft = drafts[record.id] || { text: ledDefaultText(record), color: "#ffffff" }; return <article className="led-editor-row" key={record.id}>
-      <div className="led-case-info"><b>{record.propertyNo}</b><button type="button" className="led-case-link" onClick={() => openRecord(record)}>{stripRestoredDisplay(record.caseName) || "未命名案件"}</button><small>{record.address || "未填地址"}　最新總價：{ledLatestPrice(record) || "—"}{ledLatestPrice(record) ? "萬" : ""}</small></div>
+      <div className="led-case-info"><b>{record.propertyNo}</b><button type="button" className="led-case-link" onClick={() => openRecord(record)}>{stripRestoredDisplay(record.caseName) || "未命名案件"}</button><small>{record.address || "未填地址"}　最新總價：{ledLatestPrice(record) || "—"}{ledLatestPrice(record) ? "萬" : ""}</small>{tab === "off" && <small className="led-no-need-reason">不用上內容：{record.led || "未填"}</small>}</div>
       <div className="led-line-preview"><input aria-label={`${record.propertyNo} LED文字`} value={draft.text} onChange={event => updateDraft(record.id, { text: event.target.value })} style={{ color: draft.color }}/></div>
-      <div className="led-color-controls"><input type="color" aria-label={`${record.propertyNo} LED顏色`} value={draft.color} onChange={event => updateDraft(record.id, { color: event.target.value })}/><div>{LED_LINE_COLORS.map(color => <button type="button" key={color} aria-label={`選擇顏色 ${color}`} className={draft.color.toLowerCase() === color ? "selected" : ""} style={{ background: color }} onClick={() => updateDraft(record.id, { color })}/>)}</div><button type="button" onClick={() => updateDraft(record.id, { text: ledDefaultText(record) })}>套用最新案名與總價</button>{tab === "missing" && <button type="button" className="led-add-button" onClick={() => addToLed(record)}>新增 LED（{ledPostedToday()}）</button>}</div>
+      <div className="led-color-controls"><input type="color" aria-label={`${record.propertyNo} LED顏色`} value={draft.color} onChange={event => updateDraft(record.id, { color: event.target.value })}/><div>{LED_LINE_COLORS.map(color => <button type="button" key={color} aria-label={`選擇顏色 ${color}`} className={draft.color.toLowerCase() === color ? "selected" : ""} style={{ background: color }} onClick={() => updateDraft(record.id, { color })}/>)}</div><button type="button" onClick={() => updateDraft(record.id, { text: ledDefaultText(record) })}>套用最新案名與總價</button>{tab === "missing" && <><button type="button" className="led-add-button" onClick={() => addToLed(record)}>新增 LED（{ledPostedToday()}）</button><button type="button" className="led-no-need-button" onClick={() => markLedNoNeed(record)}>不用上 LED</button></>}</div>
     </article>; })}{!visible.length && <div className="led-empty">這一類目前沒有物件</div>}</div>
     <div className="modal-foot led-manager-foot"><span>儲存後會保留每筆自訂文字與顏色；案名、總價或上下架有變動時會提醒「LED須更新」。</span><button type="button" onClick={close}>取消</button><button type="button" className="primary" onClick={save}>儲存 LED 設定</button></div>
   </section></div>;
@@ -3543,7 +3550,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V562</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V566</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
