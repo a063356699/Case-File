@@ -46623,6 +46623,27 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       }
       flash("\u5DF2\u8907\u88FD\u6848\u540D");
     };
+    const copyArchiveAddressDetail = async (record) => {
+      const fullAddress = String(record.address || "").trim();
+      let detail = fullAddress.replace(/^[^縣市]{2,3}[縣市]/, "");
+      const area = String(record.area || "").trim();
+      if (area && detail.startsWith(area)) detail = detail.slice(area.length);
+      else detail = detail.replace(/^.{1,6}(?:區|鄉|鎮)/, "").replace(/^.{1,5}市/, "");
+      detail = detail.trim() || fullAddress || "\u672A\u586B\u5BEB\u5730\u5740";
+      try {
+        await navigator.clipboard.writeText(detail);
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = detail;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+      }
+      flash(`\u5DF2\u8907\u88FD\u5730\u5740\uFF1A${detail}`);
+    };
     const toggleArchiveCleanupSort = (key) => setArchiveCleanupSort((previous) => previous.key === key ? { key, direction: previous.direction === "asc" ? "desc" : "asc" } : { key, direction: "asc" });
     const sortedPendingArchiveCleanup = [...pendingArchiveCleanup].sort((a, b) => {
       if (!archiveCleanupSort.key) return 0;
@@ -48807,7 +48828,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V557" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V558" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49306,7 +49327,8 @@ ${changedLabels}
                     setArchiveCleanupReminderOpen(false);
                     setEditing(record);
                   }, children: stripRestoredDisplay(record.caseName) || "\u672A\u547D\u540D\u6848\u4EF6" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "archive-cleanup-copy-name", title: "\u8907\u88FD\u6848\u540D", onClick: () => void copyArchiveCaseName(record), children: "\u8907" })
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "archive-cleanup-copy-name", title: "\u8907\u88FD\u6848\u540D", onClick: () => void copyArchiveCaseName(record), children: "\u8907" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "archive-cleanup-copy-name archive-cleanup-copy-address-detail", title: "\u8907\u88FD\u7E23\u5E02\u3001\u884C\u653F\u5340\u5F8C\u9762\u7684\u5730\u5740", onClick: () => void copyArchiveAddressDetail(record), children: "\u5730" })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "archive-cleanup-address", children: record.address || "\u672A\u586B\u5BEB\u5730\u5740" }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { className: "archive-cleanup-status", children: [
