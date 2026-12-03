@@ -1221,22 +1221,28 @@ function LedManagerModal({ records, setRecords, close, notify, openRecord }: { r
 
 function WindowShowcaseModal({ records, setRecords, settings, setSettings, close, notify, openRecord }: { records: RecordItem[]; setRecords: Dispatch<SetStateAction<RecordItem[]>>; settings: Settings; setSettings: Dispatch<SetStateAction<Settings>>; close: () => void; notify: (text: string) => void; openRecord: (record: RecordItem) => void }) {
   const stored = Array.isArray(settings.windowShowcaseSlots) ? settings.windowShowcaseSlots.slice(0, 15) : [];
-  const slots = Array.from({ length: 15 }, (_, index) => stored[index] || records.find(record => isActiveCommission(record) && String(record.windowAd || "").trim() === String(index + 1))?.id || "");
+  const slots = Array.from({ length: 15 }, (_, index) => stored[index] || records.find(record => String(record.windowAd || "").trim() === String(index + 1))?.id || "");
   const history = Array.isArray(settings.windowShowcaseHistory) ? settings.windowShowcaseHistory : [];
   const [pickingSlot, setPickingSlot] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const occupied = new Set(slots.filter(Boolean));
   const candidates = records.filter(record => isActiveCommission(record) && !occupied.has(record.id) && [record.propertyNo, record.caseName, record.address].join(" ").toLowerCase().includes(query.trim().toLowerCase())).slice(0, 30);
-  const updateShowcase = (nextSlots: string[], entry: WindowShowcaseHistory) => setSettings(previous => ({ ...previous, windowShowcaseSlots: nextSlots, windowShowcaseHistory: [entry, ...(previous.windowShowcaseHistory || [])].slice(0, 200), windowShowcaseNeedsSync: true }));
+  const updateShowcase = (nextSlots: string[], entries: WindowShowcaseHistory[]) => setSettings(previous => ({ ...previous, windowShowcaseSlots: nextSlots, windowShowcaseHistory: [...entries, ...(previous.windowShowcaseHistory || [])].slice(0, 200), windowShowcaseNeedsSync: true }));
   const staleCount = slots.filter(recordId => recordId && !records.some(record => record.id === recordId && isActiveCommission(record))).length;
   const needsSync = Boolean(settings.windowShowcaseNeedsSync) || staleCount > 0;
   const addRecord = (record: RecordItem) => {
     if (pickingSlot === null) return;
     const slot = pickingSlot + 1;
     const stamp = new Date().toISOString();
+    const replacedId = slots[pickingSlot];
+    const replaced = records.find(item => item.id === replacedId);
     const next = [...slots]; next[pickingSlot] = record.id;
-    updateShowcase(next, { id: newId(), action: "新增", slot, recordId: record.id, propertyNo: record.propertyNo || "", caseName: stripRestoredDisplay(record.caseName) || "未命名案件", at: stamp });
-    setRecords(previous => previous.map(item => item.id === record.id ? { ...item, windowAd: String(slot), windowAdNone: "", lastModifiedAt: stamp } : item));
+    const entries: WindowShowcaseHistory[] = [
+      { id: newId(), action: "新增", slot, recordId: record.id, propertyNo: record.propertyNo || "", caseName: stripRestoredDisplay(record.caseName) || "未命名案件", at: stamp },
+      ...(replaced ? [{ id: newId(), action: "刪除" as const, slot, recordId: replaced.id, propertyNo: replaced.propertyNo || "", caseName: stripRestoredDisplay(replaced.caseName) || "未命名案件", at: stamp }] : [])
+    ];
+    updateShowcase(next, entries);
+    setRecords(previous => previous.map(item => item.id === record.id ? { ...item, windowAd: String(slot), windowAdNone: "", lastModifiedAt: stamp } : replaced && item.id === replaced.id && String(item.windowAd || "").trim() === String(slot) ? { ...item, windowAd: "", lastModifiedAt: stamp } : item));
     setPickingSlot(null); setQuery(""); notify(`${record.propertyNo} 已加入櫥窗第 ${slot} 格`);
   };
   const removeRecord = (index: number, record: RecordItem) => {
@@ -1244,14 +1250,14 @@ function WindowShowcaseModal({ records, setRecords, settings, setSettings, close
     if (!window.confirm(`確定移除第 ${slot} 格「${stripRestoredDisplay(record.caseName) || record.propertyNo}」？`)) return;
     const stamp = new Date().toISOString();
     const next = [...slots]; next[index] = "";
-    updateShowcase(next, { id: newId(), action: "刪除", slot, recordId: record.id, propertyNo: record.propertyNo || "", caseName: stripRestoredDisplay(record.caseName) || "未命名案件", at: stamp });
+    updateShowcase(next, [{ id: newId(), action: "刪除", slot, recordId: record.id, propertyNo: record.propertyNo || "", caseName: stripRestoredDisplay(record.caseName) || "未命名案件", at: stamp }]);
     setRecords(previous => previous.map(item => item.id === record.id && String(item.windowAd || "").trim() === String(slot) ? { ...item, windowAd: "", lastModifiedAt: stamp } : item));
     notify(`${record.propertyNo} 已從櫥窗第 ${slot} 格移除`);
   };
   return <div className="modal-backdrop window-showcase-backdrop"><section className="modal window-showcase-modal">
     <div className="modal-head window-showcase-head"><div><span>櫥窗管理</span><h2>固定 15 格｜每排 5 格</h2></div><button className="close" onClick={close}>×</button></div>
     {pickingSlot !== null && <div className="window-showcase-picker"><div><b>選擇第 {pickingSlot + 1} 格物件</b><button type="button" onClick={() => { setPickingSlot(null); setQuery(""); }}>取消</button></div><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋物件編號、案名或地址"/><section>{candidates.map(record => <button type="button" key={record.id} onClick={() => addRecord(record)}><b>{record.propertyNo}</b><span>{stripRestoredDisplay(record.caseName) || "未命名案件"}</span><small>委託到期：{displayRocDate(record.entrustEnd) || "未填"}</small></button>)}{!candidates.length && <p>沒有可加入的委託中物件</p>}</section></div>}
-    <div className="window-showcase-body"><div className="window-showcase-grid">{slots.map((recordId, index) => { const record = records.find(item => item.id === recordId); const stale = Boolean(record && !isActiveCommission(record)); return <article className={record ? `occupied${stale ? " stale" : ""}` : "empty"} key={index}><header><b>{index + 1}</b>{record && <button type="button" title="移除櫥窗物件" onClick={() => removeRecord(index, record)}>×</button>}</header>{record ? <><button type="button" className="window-showcase-case-link" onClick={() => openRecord(record)}>{stripRestoredDisplay(record.caseName) || "未命名案件"}</button><small>委託到期：{displayRocDate(record.entrustEnd) || "未填"}</small>{stale && <strong>物件已下架，請移除</strong>}</> : <button type="button" className="window-showcase-add" onClick={() => setPickingSlot(index)}>＋ 新增物件</button>}</article>; })}</div>
+    <div className="window-showcase-body"><div className="window-showcase-grid">{slots.map((recordId, index) => { const record = records.find(item => item.id === recordId); const stale = Boolean(record && !isActiveCommission(record)); const staleStatus = record ? archiveStatusOf(record) || record.status || "下架" : ""; const staleReason = record && staleStatus === "下架洽開發" && record.archiveReason ? `：${record.archiveReason}` : ""; return <article className={record ? `occupied${stale ? " stale" : ""}` : "empty"} key={index}><header><b>{index + 1}</b>{record && <button type="button" title="移除櫥窗物件" onClick={() => removeRecord(index, record)}>×</button>}</header>{record ? <><button type="button" className="window-showcase-case-link" onClick={() => openRecord(record)}>{stripRestoredDisplay(record.caseName) || "未命名案件"}</button><small>委託到期：{displayRocDate(record.entrustEnd) || "未填"}</small>{stale && <strong>{displayRocDate(record.archived || record._archiveActionDate || "")} {staleStatus}{staleReason}</strong>}<button type="button" className="window-showcase-replace" onClick={() => setPickingSlot(index)}>更換物件</button></> : <button type="button" className="window-showcase-add" onClick={() => setPickingSlot(index)}>＋ 新增物件</button>}</article>; })}</div>
       <aside className="window-showcase-history"><h3>歷史紀錄</h3><div>{history.map(entry => <article key={entry.id}><b className={entry.action === "新增" ? "added" : "removed"}>{entry.action}</b><span>第 {entry.slot} 格｜{entry.caseName}</span><small>{new Date(entry.at).toLocaleString("zh-TW", { hour12: false })}</small></article>)}{!history.length && <p>尚無新增或刪除紀錄</p>}</div></aside>
     </div><div className="modal-foot"><span>新增後會自動把格號寫入物件的「櫥窗（專）」欄位</span>{needsSync && staleCount === 0 && <button type="button" className="primary" onClick={() => { setSettings(previous => ({ ...previous, windowShowcaseNeedsSync: false })); notify("櫥窗已確認更新"); }}>確認櫥窗已更新</button>}<button type="button" onClick={close}>關閉</button></div>
   </section></div>;
@@ -3632,7 +3638,8 @@ export default function Home() {
   const ledUpdateCount = records.filter(ledNeedsUpdate).length;
   const ledMissingCount = records.filter(record => isActiveCommission(record) && isLedProperty(record) && !isLedNoNeed(record) && !String(record.led || "").trim()).length;
   const ledAttentionCount = records.filter(record => ledNeedsUpdate(record) || (isActiveCommission(record) && isLedProperty(record) && !isLedNoNeed(record) && !String(record.led || "").trim())).length;
-  const windowShowcaseSlots = Array.isArray(settings.windowShowcaseSlots) ? settings.windowShowcaseSlots.slice(0, 15) : [];
+  const storedWindowShowcaseSlots = Array.isArray(settings.windowShowcaseSlots) ? settings.windowShowcaseSlots.slice(0, 15) : [];
+  const windowShowcaseSlots = Array.from({ length: 15 }, (_, index) => storedWindowShowcaseSlots[index] || records.find(record => String(record.windowAd || "").trim() === String(index + 1))?.id || "");
   const windowShowcaseCount = windowShowcaseSlots.filter(Boolean).length;
   const windowShowcaseStaleCount = windowShowcaseSlots.filter(recordId => recordId && !records.some(record => record.id === recordId && isActiveCommission(record))).length;
   const windowShowcaseNeedsSync = Boolean(settings.windowShowcaseNeedsSync) || windowShowcaseStaleCount > 0;
@@ -3640,7 +3647,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V576</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V577</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? "櫥窗需更新" : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
