@@ -737,6 +737,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-updated-cell { color: #ff0000 !important; font-weight: 900; }
 .case-name-changed-character{color:#ff0000!important;font-weight:900!important}
 .active-lead-table td.col-caseName .case-link .case-name-line>span{display:inline!important;width:auto!important;overflow:visible!important;white-space:inherit!important;text-overflow:clip!important}
+.record-developer-history{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}.record-developer-history p{margin:0}.record-developer-history small{font-size:12px;font-weight:700}.record-last-archive{color:#b23a32}.record-last-restore{color:#187143}.restore-reason-standalone{padding:0 24px 14px}.restore-reason-standalone .field{margin:0}
 .daily-updated-cell .status { color: #ff0000 !important; }
 .price-reduction { color: #ff0000 !important; font-weight: 900; }
 .case-name-note{display:block;margin-top:3px;color:#d43b68;font-size:11px;font-weight:500;line-height:1.35;white-space:pre-line}
@@ -47807,6 +47808,7 @@ ${changedLabels}
       const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`)];
       const restorePrice = String(r._restorePrice || "").replace(/\s*萬(?:元)?\s*/g, "").trim();
       const changedPrice = reopened && restorePrice && restorePrice !== String(r.reducedPrice || "").trim();
+      const restoreReason = String(r._restoreReason || "").trim();
       const modifiedAt = (/* @__PURE__ */ new Date()).toISOString();
       setRecords((prev) => prev.map((x) => x.id === r.id ? {
         ...x,
@@ -47817,7 +47819,10 @@ ${changedLabels}
         archiveReason: "",
         entrustEnd: x.entrustEnd < today() ? "" : x.entrustEnd,
         ...reopened ? {
+          _lastArchivedAt: x.archived || x._archiveActionDate || "",
+          _lastArchiveReason: String(x.archiveReason || "").trim() || String(x._archiveStatus || x.status || "\u4E0B\u67B6").trim(),
           _restoredAt: today(),
+          _restoredReason: restoreReason,
           caseNameNote: `${shortRocMonthDay(today())}\u91CD\u65B0\u4E0A\u67B6`,
           caseNameNoteModifiedAt: modifiedAt,
           updateDate: today(),
@@ -49248,7 +49253,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V588" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V589" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49855,6 +49860,10 @@ ${changedLabels}
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u53EA\u6062\u5FA9\u5230\u59D4\u8A17\u4E2D\uFF0C\u4E0D\u6A19\u793A\u91CD\u65B0\u4E0A\u67B6\uFF0C\u4E5F\u4E0D\u5957\u7528\u4E0A\u65B9\u50F9\u683C" })
           ] })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "restore-reason-standalone", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "field restore-reason-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u91CD\u65B0\u4E0A\u67B6\u539F\u56E0\uFF08\u975E\u5FC5\u586B\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { value: restoreChoiceRecord._restoreReason || "", onChange: (event) => setRestoreChoiceRecord({ ...restoreChoiceRecord, _restoreReason: event.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u5C4B\u4E3B\u6062\u5FA9\u51FA\u552E" })
+        ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-foot", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setRestoreChoiceRecord(null), children: "\u53D6\u6D88" }) })
       ] }) }),
       editing && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop", onMouseDown: (e) => e.target === e.currentTarget && requestCloseEditing(), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal record-edit-modal", children: [
@@ -49870,9 +49879,22 @@ ${changedLabels}
               "\u6A94\u540D\uFF1A",
               intakeDraftEditorTitle(recordToIntake(editing))
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-              "\u958B\u767C\u696D\u52D9\uFF1A",
-              developerFullNameText(editing.developer) || "\u5C1A\u672A\u586B\u5BEB"
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "record-developer-history", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+                "\u958B\u767C\u696D\u52D9\uFF1A",
+                developerFullNameText(editing.developer) || "\u5C1A\u672A\u586B\u5BEB"
+              ] }),
+              editing._lastArchivedAt && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { className: "record-last-archive", children: [
+                "\u539F\u4E0B\u67B6\uFF1A",
+                displayRocDate(editing._lastArchivedAt),
+                "\uFF5C",
+                editing._lastArchiveReason || "\u672A\u586B\u539F\u56E0"
+              ] }),
+              editing._restoredAt && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { className: "record-last-restore", children: [
+                "\u91CD\u65B0\u4E0A\u67B6\uFF1A",
+                displayRocDate(editing._restoredAt),
+                editing._restoredReason ? `\uFF5C${editing._restoredReason}` : ""
+              ] })
             ] }),
             editing.archived && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("i", { className: "record-archive-title-note", children: [
               displayRocDate(editing.archived),

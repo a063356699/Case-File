@@ -730,6 +730,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-updated-cell { color: #ff0000 !important; font-weight: 900; }
 .case-name-changed-character{color:#ff0000!important;font-weight:900!important}
 .active-lead-table td.col-caseName .case-link .case-name-line>span{display:inline!important;width:auto!important;overflow:visible!important;white-space:inherit!important;text-overflow:clip!important}
+.record-developer-history{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}.record-developer-history p{margin:0}.record-developer-history small{font-size:12px;font-weight:700}.record-last-archive{color:#b23a32}.record-last-restore{color:#187143}.restore-reason-standalone{padding:0 24px 14px}.restore-reason-standalone .field{margin:0}
 .daily-updated-cell .status { color: #ff0000 !important; }
 .price-reduction { color: #ff0000 !important; font-weight: 900; }
 .case-name-note{display:block;margin-top:3px;color:#d43b68;font-size:11px;font-weight:500;line-height:1.35;white-space:pre-line}
