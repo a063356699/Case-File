@@ -735,6 +735,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-empty { padding: 28px 14px; color: #8a9692; text-align: center; }
 .daily-card .table-wrap { border: 0; border-radius: 0; }
 .daily-updated-cell { color: #ff0000 !important; font-weight: 900; }
+.case-name-changed-character{color:#ff0000!important;font-weight:900!important}
 .daily-updated-cell .status { color: #ff0000 !important; }
 .price-reduction { color: #ff0000 !important; font-weight: 900; }
 .case-name-note{display:block;margin-top:3px;color:#d43b68;font-size:11px;font-weight:500;line-height:1.35;white-space:pre-line}
@@ -44775,6 +44776,24 @@ ${String(ex)}`);
     const text = String(value ?? "").trim().replace(/\s+/g, "");
     return /^(?:nan|null|undefined)$/i.test(text) ? "" : text;
   };
+  var changedCharacterIndexes = (previousValue, currentValue) => {
+    const previous = [...String(previousValue || "")];
+    const current = [...String(currentValue || "")];
+    const table = Array.from({ length: previous.length + 1 }, () => Array(current.length + 1).fill(0));
+    for (let left2 = previous.length - 1; left2 >= 0; left2 -= 1) for (let right2 = current.length - 1; right2 >= 0; right2 -= 1) table[left2][right2] = previous[left2] === current[right2] ? table[left2 + 1][right2 + 1] + 1 : Math.max(table[left2 + 1][right2], table[left2][right2 + 1]);
+    const unchanged = /* @__PURE__ */ new Set();
+    let left = 0;
+    let right = 0;
+    while (left < previous.length && right < current.length) {
+      if (previous[left] === current[right]) {
+        unchanged.add(right);
+        left += 1;
+        right += 1;
+      } else if (table[left + 1][right] >= table[left][right + 1]) left += 1;
+      else right += 1;
+    }
+    return new Set(current.map((_, index) => index).filter((index) => !unchanged.has(index)));
+  };
   var websiteTrackingKeys = /* @__PURE__ */ new Set(["platform591", "platform591Expiry", "platform591None", "price5168", "price5168Expiry", "price5168None", "goldExposure", "goldExposureExpiry", "goldExposureNone", "yes319", "yes319None", "houseinfor", "houseinforNone", "homeWeb", "homeWebNone", "windowAd", "windowAdNone", "led", "ledNone"]);
   var dailyActivityUpdateKeys = /* @__PURE__ */ new Set([
     "area",
@@ -47566,7 +47585,8 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       const changed = Object.keys(next).filter((key) => !ignored.has(key) && !websiteTrackingKeys.has(key) && trackedValue(previous[key]) !== trackedValue(next[key]));
       if (!changed.length) return next;
       const edited = /* @__PURE__ */ new Set([...editedFieldKeys(previous), ...changed]);
-      return { ...next, _materialEditAt: "1", _editedFields: JSON.stringify([...edited]), lastModifiedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      const caseNameBeforeEdit = changed.includes("caseName") ? previous._caseNameBeforeEdit || previous.caseName : previous._caseNameBeforeEdit;
+      return { ...next, ...caseNameBeforeEdit ? { _caseNameBeforeEdit: caseNameBeforeEdit } : {}, _materialEditAt: "1", _editedFields: JSON.stringify([...edited]), lastModifiedAt: (/* @__PURE__ */ new Date()).toISOString() };
     });
     const beginDailyPublish = () => {
       if (!editing) return;
@@ -47667,7 +47687,7 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       const combinedFloor = [normalizedEditing.titleFloor, normalizedEditing.currentFloor].filter(Boolean).join("\uFF0F");
       const combinedParking = [normalizedEditing.parkingOwnership, normalizedEditing.parkingType, normalizedEditing.parkingMethod, normalizedEditing.parkingNo].filter(Boolean).join("\uFF0F");
       const preparedWithMarker = { ...normalizedEditing, school: schoolSummary(normalizedEditing), builtYear: normalizedEditing.completionDate ? String(Number(normalizedEditing.completionDate.split(/[./]/)[0])) : normalizedEditing.builtYear, floor: combinedFloor || normalizedEditing.floor, parking: combinedParking || normalizedEditing.parking, contractType: contractFromNo(normalizedEditing.propertyNo) || normalizedEditing.contractType, status: normalizedEditing.status || "\u59D4\u8A17\u4E2D", updateDate: normalizedEditing.updateDate || existing?.updateDate || today(), lastModifiedAt: normalizedEditing.lastModifiedAt || existing?.lastModifiedAt || "" };
-      const { _materialEditAt, _editedFields, ...prepared } = preparedWithMarker;
+      const { _materialEditAt, _editedFields, _caseNameBeforeEdit, ...prepared } = preparedWithMarker;
       const autoReopen = Boolean(existing?.archived) && existing?.status === "\u5230\u671F\u4E0B\u67B6" && validDate(prepared.entrustEnd) && !isExpired(prepared);
       const reopenNote = `${shortRocMonthDay(today())}\u91CD\u65B0\u4E0A\u67B6`;
       const preparedForSave = autoReopen ? {
@@ -47693,6 +47713,7 @@ ${changedLabels}
         const history = recordUpdateHistory(next);
         history[today()] = [...new Set(changedFields)];
         next = { ...next, updateDate: today(), lastModifiedAt: (/* @__PURE__ */ new Date()).toISOString(), _updateHistory: JSON.stringify(history) };
+        if (changedFields.includes("caseName")) next = { ...next, _previousCaseName: _caseNameBeforeEdit || existing.caseName || "", _caseNameChangedAt: today() };
       }
       if (autoReopen) {
         const history = recordUpdateHistory(next);
@@ -49226,7 +49247,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V586" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V587" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -52488,7 +52509,7 @@ ${xrefOffset}
       const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate);
       const showingCaseNote = Boolean(displayCaseNote);
       const isReopenNote = displayCaseNote.includes("\u91CD\u65B0\u4E0A\u67B6");
-      const dailyHighlights = showingCaseNote ? [.../* @__PURE__ */ new Set([...changed.filter((key) => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : []])] : changed;
+      const dailyHighlights = showingCaseNote ? [.../* @__PURE__ */ new Set([...changed.filter((key) => key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : []])] : changed;
       return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : changed.length ? `\u66F4\u65B0\uFF1A${dailyChangedLabels(changed).join("\u3001")}` : "", _dailyHighlight: JSON.stringify(dailyHighlights), ...restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}\u91CD\u65B0\u4E0A\u67B6`, _dailyAnnotationType: "restored" } : {} };
     });
     const removedRecords = records.filter((record) => !isCommissioned(record) && dateOnly2(record._archiveActionDate || record.archived) === selectedDate).map((record) => {
@@ -53579,7 +53600,7 @@ ${xrefOffset}
       records = displayedRecords;
       showAreaGroups = true;
     }
-    const caseNameCell = (r, key) => {
+    const caseNameCell = (r, highlightCaseName = false) => {
       const note = String(r.caseNameNote || "").trim();
       const restoredLabel = r._restoredAt ? shortRocMonthDay(r._restoredAt) : "";
       const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
@@ -53595,8 +53616,16 @@ ${xrefOffset}
           "\u5230\u671F"
         ] })
       ] });
+      const name = r.caseName || "\u2014";
+      const changedIndexes = highlightCaseName ? changedCharacterIndexes(r._previousCaseName || "", name) : /* @__PURE__ */ new Set();
+      let offset = 0;
+      const renderedName = chunkText(name, activeLead ? 12 : 15).map((line, lineIndex) => {
+        const start = offset;
+        offset += [...line].length;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "case-name-line", children: [...line].map((character, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: changedIndexes.has(start + index) ? "case-name-changed-character" : "", children: character }, `${start + index}-${character}`)) }, `${line}-${lineIndex}`);
+      });
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: activeLead ? "active-case-name-cell" : "", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "case-link", onClick: () => onEdit(r), children: chunkText(r.caseName || "\u2014", activeLead ? 12 : 15).map((line, lineIndex) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "case-name-line", children: line }, `${line}-${lineIndex}`)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "case-link", onClick: () => onEdit(r), children: renderedName }),
         note && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "case-name-note active-case-name-note", children: note }),
         activeLead && restoredLabel && !note.includes("\u91CD\u65B0\u4E0A\u67B6") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "restore-case-annotation", children: restoredLabel }),
         archiveMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "archive-case-annotation", children: archiveLabel })
@@ -53630,7 +53659,7 @@ ${xrefOffset}
                 setHoveredPublicCaseTop(event.currentTarget.offsetTop + 6);
               }
             }, onMouseLeave: () => publicMode && setHoveredPublicCase(""), children: [
-              columns.map((k, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: `${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && isHighlighted(k) ? "daily-updated-cell" : ""}`, children: k === "caseName" ? caseNameCell(r, k) : k === "status" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `status ${displayStatus(r) === "\u59D4\u8A17\u4E2D" ? "live" : "off"}`, children: displayStatus(r) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellContent, { record: r, column: k, dailyMode, highlightNotes: isHighlighted("notes") }) }, k)),
+              columns.map((k, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: `${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && k !== "caseName" && isHighlighted(k) ? "daily-updated-cell" : ""}`, children: k === "caseName" ? caseNameCell(r, isHighlighted("caseName")) : k === "status" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `status ${displayStatus(r) === "\u59D4\u8A17\u4E2D" ? "live" : "off"}`, children: displayStatus(r) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellContent, { record: r, column: k, dailyMode, highlightNotes: isHighlighted("notes") }) }, k)),
               showPpt && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "ppt-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: pptIncluded(r), onChange: (e) => onPptChange(r, { pptSelected: e.target.checked ? "1" : "0", pptCategory: r.pptCategory || (isCurrentPptWeek(r.reportDate) ? "\u672C\u9031\u9032\u6848" : "\u81E8\u6642\u65B0\u589E") }) }) }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "ppt-type-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { value: pptCategory(r), onChange: (e) => onPptChange(r, { pptCategory: e.target.value, pptSelected: "1" }), children: [

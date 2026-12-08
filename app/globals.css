@@ -728,6 +728,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-empty { padding: 28px 14px; color: #8a9692; text-align: center; }
 .daily-card .table-wrap { border: 0; border-radius: 0; }
 .daily-updated-cell { color: #ff0000 !important; font-weight: 900; }
+.case-name-changed-character{color:#ff0000!important;font-weight:900!important}
 .daily-updated-cell .status { color: #ff0000 !important; }
 .price-reduction { color: #ff0000 !important; font-weight: 900; }
 .case-name-note{display:block;margin-top:3px;color:#d43b68;font-size:11px;font-weight:500;line-height:1.35;white-space:pre-line}

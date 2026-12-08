@@ -345,6 +345,20 @@ const trackedValue = (value: unknown) => {
   const text = String(value ?? "").trim().replace(/\s+/g, "");
   return /^(?:nan|null|undefined)$/i.test(text) ? "" : text;
 };
+const changedCharacterIndexes = (previousValue: unknown, currentValue: unknown) => {
+  const previous = [...String(previousValue || "")];
+  const current = [...String(currentValue || "")];
+  const table = Array.from({ length: previous.length + 1 }, () => Array(current.length + 1).fill(0));
+  for (let left = previous.length - 1; left >= 0; left -= 1) for (let right = current.length - 1; right >= 0; right -= 1) table[left][right] = previous[left] === current[right] ? table[left + 1][right + 1] + 1 : Math.max(table[left + 1][right], table[left][right + 1]);
+  const unchanged = new Set<number>();
+  let left = 0; let right = 0;
+  while (left < previous.length && right < current.length) {
+    if (previous[left] === current[right]) { unchanged.add(right); left += 1; right += 1; }
+    else if (table[left + 1][right] >= table[left][right + 1]) left += 1;
+    else right += 1;
+  }
+  return new Set(current.map((_, index) => index).filter(index => !unchanged.has(index)));
+};
 const websiteTrackingKeys = new Set(["platform591", "platform591Expiry", "platform591None", "price5168", "price5168Expiry", "price5168None", "goldExposure", "goldExposureExpiry", "goldExposureNone", "yes319", "yes319None", "houseinfor", "houseinforNone", "homeWeb", "homeWebNone", "windowAd", "windowAdNone", "led", "ledNone"]);
 const dailyActivityUpdateKeys = new Set([
   "area", "caseName", "caseNameNote", "address", "price", "reducedPrice", "direction", "completionDate", "builtYear",
@@ -2391,7 +2405,8 @@ export default function Home() {
     const changed = Object.keys(next).filter(key => !ignored.has(key) && !websiteTrackingKeys.has(key) && trackedValue(previous[key]) !== trackedValue(next[key]));
     if (!changed.length) return next;
     const edited = new Set([...editedFieldKeys(previous), ...changed]);
-    return { ...next, _materialEditAt: "1", _editedFields: JSON.stringify([...edited]), lastModifiedAt: new Date().toISOString() };
+    const caseNameBeforeEdit = changed.includes("caseName") ? previous._caseNameBeforeEdit || previous.caseName : previous._caseNameBeforeEdit;
+    return { ...next, ...(caseNameBeforeEdit ? { _caseNameBeforeEdit: caseNameBeforeEdit } : {}), _materialEditAt: "1", _editedFields: JSON.stringify([...edited]), lastModifiedAt: new Date().toISOString() };
   });
   const beginDailyPublish = () => {
     if (!editing) return;
@@ -2458,7 +2473,7 @@ export default function Home() {
     const combinedFloor = [normalizedEditing.titleFloor, normalizedEditing.currentFloor].filter(Boolean).join("／");
     const combinedParking = [normalizedEditing.parkingOwnership, normalizedEditing.parkingType, normalizedEditing.parkingMethod, normalizedEditing.parkingNo].filter(Boolean).join("／");
     const preparedWithMarker = { ...normalizedEditing, school: schoolSummary(normalizedEditing), builtYear: normalizedEditing.completionDate ? String(Number(normalizedEditing.completionDate.split(/[./]/)[0])) : normalizedEditing.builtYear, floor: combinedFloor || normalizedEditing.floor, parking: combinedParking || normalizedEditing.parking, contractType: contractFromNo(normalizedEditing.propertyNo) || normalizedEditing.contractType, status: normalizedEditing.status || "委託中", updateDate: normalizedEditing.updateDate || existing?.updateDate || today(), lastModifiedAt: normalizedEditing.lastModifiedAt || existing?.lastModifiedAt || "" };
-    const { _materialEditAt, _editedFields, ...prepared } = preparedWithMarker;
+    const { _materialEditAt, _editedFields, _caseNameBeforeEdit, ...prepared } = preparedWithMarker;
     // 到期下架案件只要把委託結束改為今天或之後，即視為重新上架。
     const autoReopen = Boolean(existing?.archived) && existing?.status === "到期下架" && validDate(prepared.entrustEnd) && !isExpired(prepared);
     const reopenNote = `${shortRocMonthDay(today())}重新上架`;
@@ -2491,6 +2506,7 @@ export default function Home() {
       const history = recordUpdateHistory(next);
       history[today()] = [...new Set(changedFields)];
       next = { ...next, updateDate: today(), lastModifiedAt: new Date().toISOString(), _updateHistory: JSON.stringify(history) };
+      if (changedFields.includes("caseName")) next = { ...next, _previousCaseName: _caseNameBeforeEdit || existing.caseName || "", _caseNameChangedAt: today() };
     }
     // 重新上架本身在每日動態只顯示「月/日重新上架」，不另列為「更新：案名」。
     if (autoReopen) {
@@ -3655,7 +3671,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V586</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V587</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingDealCompletion.length > 0 && <button className="deal-reminder-header-button" onClick={() => setDealCompletionReminderOpen(true)}>成交後續提醒 {pendingDealCompletion.length}</button>}{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5116,7 +5132,7 @@ function DailyActivity({ records, compact = false, onEdit }: { records: RecordIt
     // 已封存案件若在下架後又修改資料（例如鑰匙改成公司#2），仍要列在「更新物件」。
     if (record.archived) return changed.length > 0;
     return !isExpired(record) && record.status === "委託中" && (changed.length > 0 || restored);
-  }).map(record => { const changed = dailyUpdateFields(record, selectedDate); const restored = dateOnly(record._restoredAt) === selectedDate; const followUpNote = record.showingFollowUp === "暫停帶看／等待業務回覆" ? `${displayRocDate(record.showingFollowUpDate || selectedDate)}暫停帶看` : ""; const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate); const showingCaseNote = Boolean(displayCaseNote); const isReopenNote = displayCaseNote.includes("重新上架"); const dailyHighlights = showingCaseNote ? [...new Set([...changed.filter(key => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...(isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : [])])] : changed; return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : (changed.length ? `更新：${dailyChangedLabels(changed).join("、")}` : ""), _dailyHighlight: JSON.stringify(dailyHighlights), ...(restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}重新上架`, _dailyAnnotationType: "restored" } : {}) }; });
+  }).map(record => { const changed = dailyUpdateFields(record, selectedDate); const restored = dateOnly(record._restoredAt) === selectedDate; const followUpNote = record.showingFollowUp === "暫停帶看／等待業務回覆" ? `${displayRocDate(record.showingFollowUpDate || selectedDate)}暫停帶看` : ""; const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate); const showingCaseNote = Boolean(displayCaseNote); const isReopenNote = displayCaseNote.includes("重新上架"); const dailyHighlights = showingCaseNote ? [...new Set([...changed.filter(key => key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...(isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : [])])] : changed; return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : (changed.length ? `更新：${dailyChangedLabels(changed).join("、")}` : ""), _dailyHighlight: JSON.stringify(dailyHighlights), ...(restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}重新上架`, _dailyAnnotationType: "restored" } : {}) }; });
   const removedRecords = records.filter(record => !isCommissioned(record) && dateOnly(record._archiveActionDate || record.archived) === selectedDate).map(record => {
     const status = archiveStatusOf(record);
     const reason = status === "下架洽開發" ? String(record.archiveReason || "").trim() : "";
@@ -5396,14 +5412,18 @@ function PropertyTable({ records, columns, publicMode = false, dailyMode = false
   const stickyCount = publicMode ? 0 : activeLead ? 7 : 4;
   const displayedRecords = publicMode ? sortActiveRecords(records) : records;
   if (publicMode) { records = displayedRecords; showAreaGroups = true; }
-  const caseNameCell = (r: RecordItem, key: string) => {
+  const caseNameCell = (r: RecordItem, highlightCaseName = false) => {
     const note = String(r.caseNameNote || "").trim();
     const restoredLabel = r._restoredAt ? shortRocMonthDay(r._restoredAt) : "";
     const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
     const archiveStatus = r.archived ? archiveStatusOf(r) : "到期下架";
     const archiveLabel = `${displayRocDate(archiveDate)}${archiveStatus}${archiveStatus === "下架洽開發" && r.archiveReason ? `：${r.archiveReason}` : ""}`;
     if (publicMode) return <><span className="public-case-name">{chunkText(r.caseName || "—", 10).map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>)}</span>{note && <small className="case-name-note">{note}</small>}{dailyMode && r._dailyAnnotation && !note.includes(r._dailyAnnotation) && <small className="daily-case-annotation">{r._dailyAnnotation}</small>}{expiryAnnotation && daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30 && <small className="mine-expiry-annotation">提醒{displayRocDate(r.entrustEnd)}到期</small>}</>;
-    return <span className={activeLead ? "active-case-name-cell" : ""}><button className="case-link" onClick={() => onEdit(r)}>{chunkText(r.caseName || "—", activeLead ? 12 : 15).map((line, lineIndex) => <span className="case-name-line" key={`${line}-${lineIndex}`}>{line}</span>)}</button>{note && <span className="case-name-note active-case-name-note">{note}</span>}{activeLead && restoredLabel && !note.includes("重新上架") && <span className="restore-case-annotation">{restoredLabel}</span>}{archiveMode && <small className="archive-case-annotation">{archiveLabel}</small>}</span>;
+    const name = r.caseName || "—";
+    const changedIndexes = highlightCaseName ? changedCharacterIndexes(r._previousCaseName || "", name) : new Set<number>();
+    let offset = 0;
+    const renderedName = chunkText(name, activeLead ? 12 : 15).map((line, lineIndex) => { const start = offset; offset += [...line].length; return <span className="case-name-line" key={`${line}-${lineIndex}`}>{[...line].map((character, index) => <span className={changedIndexes.has(start + index) ? "case-name-changed-character" : ""} key={`${start + index}-${character}`}>{character}</span>)}</span>; });
+    return <span className={activeLead ? "active-case-name-cell" : ""}><button className="case-link" onClick={() => onEdit(r)}>{renderedName}</button>{note && <span className="case-name-note active-case-name-note">{note}</span>}{activeLead && restoredLabel && !note.includes("重新上架") && <span className="restore-case-annotation">{restoredLabel}</span>}{archiveMode && <small className="archive-case-annotation">{archiveLabel}</small>}</span>;
   };
   return <div className={`table-wrap ${publicMode ? "public-table" : ""} ${dailyMode ? "daily-table" : ""} ${activeLead ? "active-lead-table" : ""}`} onScroll={event => publicMode && setPublicScrollLeft(event.currentTarget.scrollLeft)}>
     {publicMode && publicScrollLeft > 80 && hoveredPublicCase && <div className="public-floating-case-name" style={{ left: publicScrollLeft + 8, top: hoveredPublicCaseTop }}>{hoveredPublicCase}</div>}
@@ -5417,7 +5437,7 @@ function PropertyTable({ records, columns, publicMode = false, dailyMode = false
       return <Fragment key={r.id}>
         {showAreaGroups && (recordIndex === 0 || areaGroup(records[recordIndex - 1]) !== areaGroup(r)) && <tr className="area-group-row"><td colSpan={columns.length + (showPpt ? 2 : 0)}><span>{areaGroup(r)}</span></td></tr>}
         <tr onMouseEnter={event => { if (publicMode) { setHoveredPublicCase(r.caseName || r.propertyNo || "未命名案件"); setHoveredPublicCaseTop(event.currentTarget.offsetTop + 6); } }} onMouseLeave={() => publicMode && setHoveredPublicCase("")}>
-          {columns.map((k, i) => <td key={k} className={`${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && isHighlighted(k) ? "daily-updated-cell" : ""}`}>{k === "caseName" ? caseNameCell(r, k) : k === "status" ? <span className={`status ${displayStatus(r) === "委託中" ? "live" : "off"}`}>{displayStatus(r)}</span> : <CellContent record={r} column={k} dailyMode={dailyMode} highlightNotes={isHighlighted("notes")}/>}</td>)}
+          {columns.map((k, i) => <td key={k} className={`${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && k !== "caseName" && isHighlighted(k) ? "daily-updated-cell" : ""}`}>{k === "caseName" ? caseNameCell(r, isHighlighted("caseName")) : k === "status" ? <span className={`status ${displayStatus(r) === "委託中" ? "live" : "off"}`}>{displayStatus(r)}</span> : <CellContent record={r} column={k} dailyMode={dailyMode} highlightNotes={isHighlighted("notes")}/>}</td>)}
           {showPpt && <><td className="ppt-col"><input type="checkbox" checked={pptIncluded(r)} onChange={e => onPptChange(r, { pptSelected: e.target.checked ? "1" : "0", pptCategory: r.pptCategory || (isCurrentPptWeek(r.reportDate) ? "本週進案" : "臨時新增") })}/></td><td className="ppt-type-col"><select value={pptCategory(r)} onChange={e => onPptChange(r, { pptCategory: e.target.value, pptSelected: "1" })}><option>本週進案</option><option>臨時新增</option></select></td></>}
           {!publicMode && (r.archived || isExpired(r) || r.status !== "委託中") && <td className="actions-col"><div className="row-actions"><button onClick={() => onRestore(r)}>恢復</button><button className="danger" onClick={() => onRemove(r)}>刪除</button></div></td>}
         </tr>
