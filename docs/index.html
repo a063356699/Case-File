@@ -49254,7 +49254,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V591" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V592" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -52457,7 +52457,7 @@ ${xrefOffset}
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: sameAddress ? actualDistrict(primary) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "key-two-lines", children: grouped.map((record) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: actualDistrict(record) }, record.id)) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "key-case", children: grouped.map((record) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "key-two-lines key-case-lines", children: [
           chunkText(record.caseName || "", 12).map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: line }, `${record.id}-${line}-${index}`)),
-          !isCommissioned(record) && record.archived && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { style: { color: "#d71920", fontSize: "calc(.68em + 1.5pt)", fontWeight: 400, display: "block", whiteSpace: "nowrap" }, children: `${shortRocMonthDay(record._archiveActionDate || record.archived)}${archiveStatusOf(record)}${archiveStatusOf(record) === "\u4E0B\u67B6\u6D3D\u958B\u767C" && record.archiveReason ? `\uFF1A${record.archiveReason}` : ""}` })
+          !isCommissioned(record) && record.archived && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { style: { color: "#d71920", fontSize: "calc(.68em + 1.5pt)", fontWeight: 400, display: "block", whiteSpace: "nowrap" }, children: `${displayRocDate(record._archiveActionDate || record.archived)} ${archiveStatusOf(record)}${archiveStatusOf(record) === "\u4E0B\u67B6\u6D3D\u958B\u767C" && record.archiveReason ? `\uFF1A${record.archiveReason}` : ""}` })
         ] }, record.id)) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "key-address", children: sameAddress ? twoLineText(primary?.address || "") : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "key-two-lines", children: grouped.map((record) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: record.address || "" }, record.id)) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "key-two-lines", children: grouped.flatMap((record) => developerNameLines(record.developer || "")).map((name, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: name }, `${name}-${index}`)) }) })
