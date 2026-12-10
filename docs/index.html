@@ -47162,7 +47162,7 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
     const currentListQuery = tab === "archive" ? archiveQuery : query;
     const currentListTerms = currentListQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const matchesCurrentListQuery = (record) => {
-      const searchable = [record.propertyNo, record.area, record.caseName, record.address, record.developer].join(" ").toLowerCase();
+      const searchable = [record.propertyNo, record.area, record.caseName, record.address, record.developer, record.key].join(" ").toLowerCase();
       return currentListTerms.every((term) => searchable.includes(term));
     };
     const advancedSourceRecords = advancedFilter.sourceArchive === "1" ? advancedFilter.sourceActive === "1" ? [...sortActiveRecords(active), ...archived] : archived : sortActiveRecords(active);
@@ -49254,7 +49254,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V590" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V591" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49452,7 +49452,7 @@ ${changedLabels}
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionTitle, { title: tab === "archive" ? "\u5C01\u5B58\u7269\u4EF6" : "\u59D4\u8A17\u4E2D\u7269\u4EF6", subtitle: tab === "archive" ? "\u5230\u671F\u8207\u5DF2\u4E0B\u67B6\u7269\u4EF6\u7D00\u9304" : "" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "search", children: [
               "\u2315",
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { value: currentListQuery, onChange: (e) => tab === "archive" ? setArchiveQuery(e.target.value) : setQuery(e.target.value), placeholder: "\u641C\u5C0B\u7DE8\u865F\u3001\u5730\u5340\u3001\u6848\u540D\u3001\u5730\u5740\u2026" })
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { value: currentListQuery, onChange: (e) => tab === "archive" ? setArchiveQuery(e.target.value) : setQuery(e.target.value), placeholder: "\u641C\u5C0B\u7DE8\u865F\u3001\u5730\u5340\u3001\u6848\u540D\u3001\u5730\u5740\u3001\u516C\u53F8#\u2026" })
             ] }),
             tab === "archive" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "clear-filter-button", onClick: () => setArchiveQuery(""), children: "\u6E05\u9664\u7BE9\u9078" })
           ] }),
