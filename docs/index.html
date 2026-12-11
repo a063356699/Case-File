@@ -2162,6 +2162,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-cleanup-modal .archive-cleanup-case-cell{white-space:normal!important;overflow-wrap:anywhere!important}
 .archive-cleanup-modal .archive-cleanup-case-title{align-items:flex-start!important;white-space:normal!important}
 .archive-cleanup-modal .archive-cleanup-case-link,.archive-cleanup-modal .archive-cleanup-address,.archive-cleanup-modal .archive-cleanup-status{white-space:normal!important;overflow-wrap:anywhere!important}
+.combined-field-title{display:flex!important;align-items:center!important;gap:7px!important}.inline-today-button{padding:2px 9px!important;border:1px solid #e0ad27!important;border-radius:999px!important;background:#fff8df!important;color:#7b5700!important;font-size:11px!important;font-weight:900!important;line-height:1.45!important}.inline-today-button:hover{transform:none!important;background:#ffefb5!important}
 </style>
 </head>
 <body>
@@ -49254,7 +49255,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V592" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V593" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -55567,27 +55568,30 @@ ${differences.map((item) => `${item.label}\uFF1A\u539F\u672C ${item.before} \u57
     if (fieldKey === "homeWeb") return websiteInput("homeWeb", "\u6211\u5BB6\u7DB2");
     if (["houseinfor", "led"].includes(fieldKey)) return null;
     if (fieldKey === "bookLocationType") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "field combined-book-field", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u7269\u4EF6\u672C" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "combined-field-title", children: [
+        "\u7269\u4EF6\u672C",
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "inline-today-button", onClick: () => setRecord({ ...record, bookLocationDate: today() }), children: "\u4ECA\u5929" })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "book-combined-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", value: displayRocDate(record.bookLocationDate || ""), onChange: (e) => setRecord({ ...record, bookLocationDate: e.target.value }), onBlur: (e) => setRecord({ ...record, bookLocationDate: normalizeDateInput(e.target.value) }), placeholder: "\u65E5\u671F\uFF0C\u4F8B\u5982 115/7/29" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "pill-options", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "book-today-button", onClick: () => setRecord({ ...record, bookLocationDate: today() }), children: "\u4ECA\u5929" }),
-          ["\u67B6\u4E0A", "\u65C15"].map((o) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: value === o ? "selected" : "", onClick: () => {
-            const websiteKeys = ["platform591", "yes319", "houseinfor", "windowAd", "led", "homeWeb", "price5168", "goldExposure"];
-            const expiryKeys = ["platform591Expiry", "price5168Expiry", "goldExposureExpiry"];
-            if (o === "\u65C15") setRecord({ ...record, bookLocationType: o, ...Object.fromEntries(websiteKeys.map((key) => [key, "\u65C15"])), ...Object.fromEntries(expiryKeys.map((key) => [key, ""])) });
-            else {
-              if (String(record.bookLocationReason || "").trim() && !confirm("\u65C15\u539F\u56E0\u5DF2\u6709\u586B\u5BEB\u5167\u5BB9\uFF0C\u78BA\u5B9A\u6539\u70BA\u67B6\u4E0A\uFF1F")) return;
-              setRecord({ ...record, bookLocationType: o, ...Object.fromEntries(websiteKeys.filter((key) => record[key] === "\u65C15").map((key) => [key, ""])) });
-            }
-          }, children: o }, o))
-        ] })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pill-options", children: ["\u67B6\u4E0A", "\u65C15"].map((o) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: value === o ? "selected" : "", onClick: () => {
+          const websiteKeys = ["platform591", "yes319", "houseinfor", "windowAd", "led", "homeWeb", "price5168", "goldExposure"];
+          const expiryKeys = ["platform591Expiry", "price5168Expiry", "goldExposureExpiry"];
+          if (o === "\u65C15") setRecord({ ...record, bookLocationType: o, ...Object.fromEntries(websiteKeys.map((key) => [key, "\u65C15"])), ...Object.fromEntries(expiryKeys.map((key) => [key, ""])) });
+          else {
+            if (String(record.bookLocationReason || "").trim() && !confirm("\u65C15\u539F\u56E0\u5DF2\u6709\u586B\u5BEB\u5167\u5BB9\uFF0C\u78BA\u5B9A\u6539\u70BA\u67B6\u4E0A\uFF1F")) return;
+            setRecord({ ...record, bookLocationType: o, ...Object.fromEntries(websiteKeys.filter((key) => record[key] === "\u65C15").map((key) => [key, ""])) });
+          }
+        }, children: o }, o)) })
       ] })
     ] });
     if (fieldKey === "salesBook") {
       const selected = String(record.salesBook || "").includes("\u66F4\u65B0") ? "\u66F4\u65B0" : "\u88FD\u4F5C";
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "field combined-sales-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u92B7\u552E\u672C" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "combined-field-title", children: [
+          "\u92B7\u552E\u672C",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "inline-today-button", onClick: () => setRecord({ ...record, salesBookDate: today() }), children: "\u4ECA\u5929" })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sales-combined-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", value: displayRocDate(record.salesBookDate || ""), onChange: (e) => setRecord({ ...record, salesBookDate: e.target.value }), onBlur: (e) => setRecord({ ...record, salesBookDate: normalizeDateInput(e.target.value) }), placeholder: "\u65E5\u671F\uFF0C\u4F8B\u5982 115/7/29" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pill-options sales-book-options", children: ["\u88FD\u4F5C", "\u66F4\u65B0"].map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: selected === option ? "selected" : "", onClick: () => setRecord({ ...record, salesBook: option }), children: option }, option)) })

@@ -2155,3 +2155,4 @@ html,body{max-width:100%;overflow-x:hidden}
 .archive-cleanup-modal .archive-cleanup-case-cell{white-space:normal!important;overflow-wrap:anywhere!important}
 .archive-cleanup-modal .archive-cleanup-case-title{align-items:flex-start!important;white-space:normal!important}
 .archive-cleanup-modal .archive-cleanup-case-link,.archive-cleanup-modal .archive-cleanup-address,.archive-cleanup-modal .archive-cleanup-status{white-space:normal!important;overflow-wrap:anywhere!important}
+.combined-field-title{display:flex!important;align-items:center!important;gap:7px!important}.inline-today-button{padding:2px 9px!important;border:1px solid #e0ad27!important;border-radius:999px!important;background:#fff8df!important;color:#7b5700!important;font-size:11px!important;font-weight:900!important;line-height:1.45!important}.inline-today-button:hover{transform:none!important;background:#ffefb5!important}
