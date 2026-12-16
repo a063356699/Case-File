@@ -49059,8 +49059,13 @@ ${changedLabels}
       const target = targetId ? intakeDrafts.find((d) => d.id === targetId) : intakeDraft;
       if (!target) return;
       const existing = target.linkedRecordId ? records.find((record2) => record2.id === target.linkedRecordId) : findMatchingIntakeRecord(target, records);
-      const record = intakeToRecord(target, existing);
-      if (!record.propertyNo || !record.caseName) return flash("\u7F3A\u5C11\u7269\u4EF6\u7DE8\u865F\u6216\u6848\u540D\uFF0C\u8ACB\u5148\u78BA\u8A8D\u8868\u55AE\u5167\u5BB9");
+      const baseRecord = intakeToRecord(target, existing);
+      if (!baseRecord.propertyNo || !baseRecord.caseName) return flash("\u7F3A\u5C11\u7269\u4EF6\u7DE8\u865F\u6216\u6848\u540D\uFF0C\u8ACB\u5148\u78BA\u8A8D\u8868\u55AE\u5167\u5BB9");
+      const dateInput = window.prompt("\u8ACB\u8F38\u5165\u9032\u6848\u65E5\u671F", displayRocDate(today()));
+      if (dateInput === null) return;
+      const selectedReportDate = normalizeDateInput(dateInput);
+      if (!validDate(selectedReportDate)) return flash("\u9032\u6848\u65E5\u671F\u683C\u5F0F\u4E0D\u6B63\u78BA\uFF0C\u8ACB\u8F38\u5165\u4F8B\u5982 115/12/16");
+      const record = { ...baseRecord, reportDate: selectedReportDate };
       if (existing) {
         const tracked = withTrackedUpdate(existing, record);
         const enteredAt2 = target.enteredAt || (/* @__PURE__ */ new Date()).toISOString();
@@ -49069,12 +49074,12 @@ ${changedLabels}
         flash(target.enteredAt ? "\u5DF2\u9023\u7D50\u4E26\u540C\u6B65\u66F4\u65B0\u539F\u7E3D\u8868\u8CC7\u6599" : "\u5DF2\u6B63\u5F0F\u9032\u6848");
         return;
       }
-      if (!confirm(`\u78BA\u5B9A\u6587\u4EF6\u5DF2\u6536\u5230\uFF0C\u5C07\u300C${record.caseName}\u300D\u6B63\u5F0F\u52A0\u5165\u7E3D\u8868\uFF1F`)) return;
+      if (!confirm(`\u78BA\u5B9A\u4EE5 ${displayRocDate(selectedReportDate)} \u5C07\u300C${record.caseName}\u300D\u6B63\u5F0F\u52A0\u5165\u7E3D\u8868\uFF1F`)) return;
       const enteredAt = (/* @__PURE__ */ new Date()).toISOString();
       const newlyEntered = { ...record, _latestNoteSegments: "[]" };
       setRecords((prev) => [newlyEntered, ...prev]);
       setIntakeDrafts((prev) => prev.map((draft) => draft.id === target.id ? { ...draft, linkedRecordId: record.id, enteredAt, modifiedAt: enteredAt } : draft));
-      flash("\u5DF2\u6B63\u5F0F\u9032\u6848");
+      flash(`\u5DF2\u65BC ${displayRocDate(selectedReportDate)} \u6B63\u5F0F\u9032\u6848`);
     };
     const removeIntakeDraft = (id) => {
       const target = intakeDrafts.find((d) => d.id === id);
@@ -49271,7 +49276,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V600" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V601" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
