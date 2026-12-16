@@ -2171,3 +2171,4 @@ html,body{max-width:100%;overflow-x:hidden}
 .tour-page .tour-table td.tour-caseName .case-link{padding:0!important;font-size:inherit!important;line-height:1.3!important}
 .tour-page .tour-table .tour-pair{gap:1px!important}
 .tour-page .tour-table th.tour-floor,.tour-page .tour-table td.tour-floor,.tour-page .tour-table th.tour-indoorPing,.tour-page .tour-table td.tour-indoorPing,.tour-page .tour-table th.tour-buildingPing,.tour-page .tour-table td.tour-buildingPing,.tour-page .tour-table th.tour-landPing,.tour-page .tour-table td.tour-landPing,.tour-page .tour-table th.tour-managementFee,.tour-page .tour-table td.tour-managementFee{white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important}
+.tour-page .tour-table td.tour-key,.tour-page .tour-table td.tour-key *{font-size:10px!important;line-height:1.3!important}
