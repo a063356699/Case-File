@@ -49255,7 +49255,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V594" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V595" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -50421,6 +50421,13 @@ ${conflicts.join("\n")}
       return records.find((record) => record.id === item.recordId) || (no ? records.find((record) => String(record.propertyNo || "").trim() === no) : void 0) || (name && address ? records.find((record) => String(record.caseName || "").trim() === name && String(record.address || "").trim() === address) : void 0) || item.data;
     };
     const isNotEnteredTourRecord = (record) => record._notEntered === "1" || record.status === "\u81E8\u6642\u5718\u770B" || !!record._intakeDraftId;
+    const tourFloorText = (record) => {
+      const short = floorShortFixed(record.floor || "");
+      const total = short.match(/^(\d+)T$/)?.[1] || "";
+      if (!total) return short;
+      const current = String(record.currentFloor || "").match(/\d+/)?.[0] || String(record.address || "").match(/(\d+)樓/)?.[1] || "";
+      return current === total ? `${current}/${total}` : short;
+    };
     const renderValue = (record, column) => {
       if (column === "areaType") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tour-pair", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: areaCategory(record) }),
@@ -50436,6 +50443,7 @@ ${conflicts.join("\n")}
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: record.coverage || "\u2014" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: record.far || "\u2014" })
       ] });
+      if (column === "floor") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: tourFloorText(record) || "\u2014" });
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellContent, { record, column });
     };
     const tempInput = (item, column) => {
@@ -50519,14 +50527,6 @@ ${conflicts.join("\n")}
           return lines.length ? lines.join("\n") : record.layout || "";
         };
         const imageAge = (record) => isNotEnteredTourRecord(record) && record._tourAge ? record._tourAge : ageOf(record);
-        const imageFloor = (record) => {
-          const short = floorShortFixed(record.floor || "");
-          const parts = floorPptParts(record.floor || "", record.titleFloor || "", record.currentFloor || "");
-          const current = parts.current.match(/B?\d+(?:~\d+)?/i)?.[0] || "", total = parts.title.match(/B?\d+(?:~\d+)?/i)?.[0] || "";
-          if (current && total && current === total && /^\d+$/.test(current)) return `${current}/${total}`;
-          const equalFloor = short.match(/^(\d+)T$/);
-          return equalFloor ? `${equalFloor[1]}/${equalFloor[1]}` : short;
-        };
         const dimensionValue = (value, kind) => {
           const prefix = kind === "frontage" ? /^(?:面寬|面)\s*/ : /^(?:深度|深)\s*/;
           const text = String(value || "").trim().replace(prefix, "").trim();
@@ -50537,7 +50537,7 @@ ${conflicts.join("\n")}
           const price = String(record.price || "").replace(/\s*萬(?:元)?\s*/g, ""), frontage = dimensionValue(record.frontage, "frontage"), depth = dimensionValue(record.depth, "depth"), vertical = (value) => Array.from(String(value || "").trim()).join("\n");
           return [item.sequence, `${areaCategory(record) || record.area || ""}
 ${typeShort(record.type) || ""}`, record.caseName || "", chunkText(record.address || "", 12).join("\n"), price ? `${price}
-\u842C` : "", vertical(record.direction), imageAge(record), imageFloor(record), imageLayout(record), record.indoorPing || "", record.buildingPing || "", record.landPing || "", parkingShort(record.parking || ""), record.managementFee || "", record.key || "", vertical(record.currentState), record.road || "", [frontage ? `\u9762${frontage}` : "", depth ? `\u6DF1${depth}` : ""].filter(Boolean).join("\n"), record.zoning || "", `${record.coverage || ""}
+\u842C` : "", vertical(record.direction), imageAge(record), tourFloorText(record), imageLayout(record), record.indoorPing || "", record.buildingPing || "", record.landPing || "", parkingShort(record.parking || ""), record.managementFee || "", record.key || "", vertical(record.currentState), record.road || "", [frontage ? `\u9762${frontage}` : "", depth ? `\u6DF1${depth}` : ""].filter(Boolean).join("\n"), record.zoning || "", `${record.coverage || ""}
 ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegments(record.notes || "").join("\uFF1B ")];
         });
         const longestCellLength = (column) => Math.max(0, ...rows.map((row) => Math.max(...String(row[column] || "").split("\n").map((line) => Array.from(line).length))));
@@ -50550,7 +50550,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
           const perLine = Math.max(1, Math.floor((width - 12) / fontSize));
           return String(text || "\u2014").split("\n").flatMap((part) => Array.from({ length: Math.max(1, Math.ceil(Array.from(part || "\u2014").length / perLine)) }, (_, index) => Array.from(part || "\u2014").slice(index * perLine, (index + 1) * perLine).join("")));
         };
-        const rowHeights = rows.map((row) => Math.max(58, ...row.map((text, index) => wrapLines(text, widths[index]).length * lineHeight + 18)));
+        const rowHeights = rows.map((row) => Math.max(58, ...row.map((text, index) => ([7, 13].includes(index) ? 1 : wrapLines(text, widths[index]).length) * lineHeight + 18)));
         const tableWidth = widths.reduce((sum, width) => sum + width, 0);
         const canvas = document.createElement("canvas");
         canvas.width = tableWidth + margin * 2;
@@ -50642,6 +50642,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
           row.forEach((text, index) => {
             if (index === 4) drawSizedCell(text || "\u2014", x, y, widths[index], rowHeights[rowIndex], 25, true);
             else if (index === 6) drawAgeCell(text || "\u2014", x, y, widths[index], rowHeights[rowIndex]);
+            else if ([7, 13].includes(index)) drawSizedCell(text || "\u2014", x, y, widths[index], rowHeights[rowIndex], 24, false, true);
             else if (index === 8) drawSizedCell(text || "\u2014", x, y, widths[index], rowHeights[rowIndex], 28, false);
             else if ([9, 10, 11].includes(index)) drawSizedCell(text || "\u2014", x, y, widths[index], rowHeights[rowIndex], 24, false, true);
             else if (index === 17) drawFrontageDepthCell(text, x, y, widths[index], rowHeights[rowIndex]);
