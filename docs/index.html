@@ -2166,16 +2166,16 @@ html,body{max-width:100%;overflow-x:hidden}
 
 /* V596：本次團看路線完整擠入視窗，不再需要左右捲動。 */
 .tour-page .tour-table{width:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
-.tour-page .tour-table table{width:100%!important;min-width:0!important;table-layout:fixed!important;font-size:9px!important}
-.tour-page .tour-table th,.tour-page .tour-table td{box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;padding:4px 2px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:9px!important;line-height:1.22!important;text-align:center!important}
-.tour-page .tour-table th{font-size:9.5px!important;line-height:1.15!important}
+.tour-page .tour-table table{width:100%!important;min-width:0!important;table-layout:fixed!important;font-size:clamp(11px,.68vw,13px)!important}
+.tour-page .tour-table th,.tour-page .tour-table td{box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;padding:5px 3px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:break-word!important;font-size:clamp(11px,.68vw,13px)!important;line-height:1.28!important;text-align:center!important}
+.tour-page .tour-table th{font-size:clamp(11.5px,.72vw,14px)!important;line-height:1.18!important}
 .tour-page .tour-table th.tour-remove,.tour-page .tour-table td.tour-remove{left:0!important;width:27px!important;min-width:27px!important;max-width:27px!important;padding:2px!important}
 .tour-page .tour-table th.tour-sequence,.tour-page .tour-table td.tour-sequence{left:27px!important;width:31px!important;min-width:31px!important;max-width:31px!important;padding:2px!important}
 .tour-page .tour-table td.tour-sequence input{height:29px!important;padding:2px 0!important;border-radius:6px!important;font-size:11px!important}
 .tour-page .tour-table td.tour-remove button{padding:2px 3px!important;font-size:9px!important}
 .tour-page .tour-table .tour-areaType{width:5%!important}.tour-page .tour-table .tour-caseName{width:11%!important}.tour-page .tour-table .tour-address{width:13%!important}.tour-page .tour-table .tour-price{width:5%!important}.tour-page .tour-table .tour-age{width:5%!important}.tour-page .tour-table .tour-key{width:6.5%!important}.tour-page .tour-table .tour-frontageDepth{width:5%!important}.tour-page .tour-table .tour-notes{width:8%!important}.tour-page .tour-table .tour-reportDate{width:6%!important}
 .tour-page .tour-table td.tour-caseName,.tour-page .tour-table td.tour-address,.tour-page .tour-table td.tour-notes,.tour-page .tour-table td.tour-key{line-height:1.28!important}
-.tour-page .tour-table td.tour-caseName .case-link{padding:0!important;font-size:9px!important;line-height:1.28!important}
+.tour-page .tour-table td.tour-caseName .case-link{padding:0!important;font-size:inherit!important;line-height:1.3!important}
 .tour-page .tour-table .tour-pair{gap:1px!important}
 </style>
 </head>
@@ -49269,7 +49269,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V596" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V597" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
