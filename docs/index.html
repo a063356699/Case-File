@@ -47667,7 +47667,7 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       const normalizedEditing = normalizeRecordPings(clearImportedLandLabels({
         ...editing,
         developer: developerStoredText(editing.developer),
-        ...Object.fromEntries([...dateKeys].map((key) => [key, normalizeDateInput(editing[key] || "")])),
+        ...Object.fromEntries([...dateKeys].map((key) => [key, key === "coverChangeDate" && String(editing[key] || "").trim() === "\u7A7A\u767D" ? "\u7A7A\u767D" : normalizeDateInput(editing[key] || "")])),
         completionDate: normalizeDateInput(editing.completionDate || "")
       }));
       const keyNumber = String(editing.key || "").match(/公司\s*[#＃]?\s*(\d+)/)?.[1];
@@ -47684,7 +47684,7 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
         return;
       }
       if (!normalizedEditing.propertyNo || !normalizedEditing.caseName) return flash("\u8ACB\u586B\u5BEB\u7269\u4EF6\u7DE8\u865F\u8207\u6848\u540D");
-      const invalid = [...dateKeys].find((k) => k !== "groupViewDate" && !validDate(normalizedEditing[k]));
+      const invalid = [...dateKeys].find((k) => k !== "groupViewDate" && !(k === "coverChangeDate" && normalizedEditing[k] === "\u7A7A\u767D") && !validDate(normalizedEditing[k]));
       if (invalid) return flash(`${labels[invalid]}\u65E5\u671F\u683C\u5F0F\u932F\u8AA4`);
       const existing = records.find((record) => record.id === normalizedEditing.id);
       const combinedFloor = [normalizedEditing.titleFloor, normalizedEditing.currentFloor].filter(Boolean).join("\uFF0F");
@@ -49258,7 +49258,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V603" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V604" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -53645,7 +53645,7 @@ ${xrefOffset}
                 setHoveredPublicCaseTop(event.currentTarget.offsetTop + 6);
               }
             }, onMouseLeave: () => publicMode && setHoveredPublicCase(""), children: [
-              columns.map((k, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: `${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && k !== "caseName" && isHighlighted(k) ? "daily-updated-cell" : ""}`, children: k === "caseName" ? caseNameCell(r, isHighlighted("caseName")) : k === "status" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `status ${displayStatus(r) === "\u59D4\u8A17\u4E2D" ? "live" : "off"}`, children: displayStatus(r) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellContent, { record: r, column: k, dailyMode, highlightNotes: isHighlighted("notes") }) }, k)),
+              columns.map((k, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: `${i < stickyCount ? `sticky sticky-${i}` : ""} col-${k} ${dateKeys.has(k) && k !== "groupViewDate" && !(k === "coverChangeDate" && r[k] === "\u7A7A\u767D") && !validDate(r[k]) ? "date-error" : ""} ${(dailyMode || activeLead) && k !== "notes" && k !== "caseName" && isHighlighted(k) ? "daily-updated-cell" : ""}`, children: k === "caseName" ? caseNameCell(r, isHighlighted("caseName")) : k === "status" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `status ${displayStatus(r) === "\u59D4\u8A17\u4E2D" ? "live" : "off"}`, children: displayStatus(r) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellContent, { record: r, column: k, dailyMode, highlightNotes: isHighlighted("notes") }) }, k)),
               showPpt && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "ppt-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: pptIncluded(r), onChange: (e) => onPptChange(r, { pptSelected: e.target.checked ? "1" : "0", pptCategory: r.pptCategory || (isCurrentPptWeek(r.reportDate) ? "\u672C\u9031\u9032\u6848" : "\u81E8\u6642\u65B0\u589E") }) }) }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { className: "ppt-type-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { value: pptCategory(r), onChange: (e) => onPptChange(r, { pptCategory: e.target.value, pptSelected: "1" }), children: [
@@ -55603,15 +55603,18 @@ ${differences.map((item) => `${item.label}\uFF1A\u539F\u672C ${item.before} \u57
     ] });
     if (dateKeys.has(fieldKey)) {
       const zoningRequired = fieldKey === "zoningApplicationDate" && record.zoningDocumentStatus === "\u9700\u7533\u8ACB";
-      const invalidDate = !!value && !validDate(normalizeDateInput(value));
+      const acceptsBlankText = fieldKey === "coverChangeDate";
+      const blankText = acceptsBlankText && String(value || "").trim() === "\u7A7A\u767D";
+      const invalidDate = !!value && !blankText && !validDate(normalizeDateInput(value));
+      const normalizeAllowedDate = (next) => acceptsBlankText && next.trim() === "\u7A7A\u767D" ? "\u7A7A\u767D" : normalizeDateInput(next);
       const setDate = (next) => fieldKey === "zoningApplicationDate" && next ? setRecord({ ...record, zoningApplicationDate: next, zoningDocumentStatus: "\u9700\u7533\u8ACB", zoningCertificateCount: "" }) : set(next);
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: `field ${invalidDate || zoningRequired && !normalizeDateInput(value) ? "invalid" : ""}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
           label,
           zoningRequired && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { className: "required-mark", children: "\u5FC5\u586B" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", placeholder: "\u4F8B\u5982 7/24", value: displayRocDate(normalizeDateInput(value)), onChange: (e) => setDate(normalizeCompleteDateInput(e.target.value)), onBlur: (e) => setDate(normalizeDateInput(e.target.value)) }),
-        fieldKey !== "zoningApplicationDate" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: "\u53EF\u8F38\u5165 7/24\uFF0C\u81EA\u52D5\u8F49\u70BA\u6C11\u570B\u65E5\u671F" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: acceptsBlankText ? "text" : "numeric", placeholder: acceptsBlankText ? "\u4F8B\u5982 7/24 \u6216\u7A7A\u767D" : "\u4F8B\u5982 7/24", value: blankText ? "\u7A7A\u767D" : displayRocDate(normalizeDateInput(value)), onChange: (e) => setDate(normalizeCompleteDateInput(e.target.value)), onBlur: (e) => setDate(normalizeAllowedDate(e.target.value)) }),
+        fieldKey !== "zoningApplicationDate" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: acceptsBlankText ? "\u53EF\u8F38\u5165 7/24 \u6216\u7A7A\u767D" : "\u53EF\u8F38\u5165 7/24\uFF0C\u81EA\u52D5\u8F49\u70BA\u6C11\u570B\u65E5\u671F" })
       ] });
     }
     if (fieldKey === "layout") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "field", children: [
