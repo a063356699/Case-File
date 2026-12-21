@@ -935,6 +935,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .public-expiry-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .public-expiry-filters button{padding:7px 12px;border-radius:999px;font-size:13px;background:#fff}
 .public-expiry-filters button.selected{color:#fff;background:#de6b6b!important;border-color:#de6b6b!important}
+.public-archive-annotation{display:block;margin-top:3px;color:#d71920;font-size:11px;font-weight:800;white-space:normal}
 .public-search-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .public-search-tools .search{flex:1;max-width:560px}
 .public-search-tools .search input{width:100%}
@@ -956,7 +957,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
   .public-head h2{display:none}
   .scope-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;margin:0!important;flex:1;min-width:0}
   .scope-tabs button{width:100%;padding:6px 2px;font-size:11px;white-space:nowrap;border-radius:7px}
-  .public-expiry-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
+  .public-expiry-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
   .public-expiry-filters button{padding:5px 2px;font-size:10px;white-space:nowrap}
   .public-search-tools{align-items:center;margin-bottom:5px!important;gap:4px!important}
   .public-search-tools .search{min-width:0;max-width:none}

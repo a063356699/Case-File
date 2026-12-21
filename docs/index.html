@@ -942,6 +942,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .public-expiry-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .public-expiry-filters button{padding:7px 12px;border-radius:999px;font-size:13px;background:#fff}
 .public-expiry-filters button.selected{color:#fff;background:#de6b6b!important;border-color:#de6b6b!important}
+.public-archive-annotation{display:block;margin-top:3px;color:#d71920;font-size:11px;font-weight:800;white-space:normal}
 .public-search-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .public-search-tools .search{flex:1;max-width:560px}
 .public-search-tools .search input{width:100%}
@@ -963,7 +964,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
   .public-head h2{display:none}
   .scope-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;margin:0!important;flex:1;min-width:0}
   .scope-tabs button{width:100%;padding:6px 2px;font-size:11px;white-space:nowrap;border-radius:7px}
-  .public-expiry-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
+  .public-expiry-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
   .public-expiry-filters button{padding:5px 2px;font-size:10px;white-space:nowrap}
   .public-search-tools{align-items:center;margin-bottom:5px!important;gap:4px!important}
   .public-search-tools .search{min-width:0;max-width:none}
@@ -48923,9 +48924,10 @@ ${changedLabels}
     const contactPeople = sortPeopleBySequence(settings.personnel.filter((person) => person.status === "\u5728\u8077" && person.name.trim() && String(person.phone || "").trim()));
     const publicContactCount = contactDirectoryOrder.filter((name) => contactPeople.some((person) => person.name.trim() === name)).length;
     const myProperties = active.filter((r) => nameMatches(r.developer, publicPerson?.name || ""));
+    const myArchivedProperties = archived.filter((r) => Boolean(String(r.archived || "").trim()) && nameMatches(r.developer, publicPerson?.name || ""));
     const expiryAlerts = myProperties.filter((r) => daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30);
-    const publicBaseRecords = publicScope === "mine" ? myProperties.map((record) => ({ ...record, _showEntrustEndInPropertyNo: "1" })) : active;
-    const publicExpiryRecords = publicScope !== "mine" || publicExpiryFilter === "all" ? publicBaseRecords : publicBaseRecords.filter((record) => {
+    const publicBaseRecords = publicScope === "mine" ? (publicExpiryFilter === "archived" ? myArchivedProperties : myProperties).map((record) => ({ ...record, _showEntrustEndInPropertyNo: "1" })) : active;
+    const publicExpiryRecords = publicScope !== "mine" || publicExpiryFilter === "all" ? publicBaseRecords : publicExpiryFilter === "archived" ? publicBaseRecords : publicBaseRecords.filter((record) => {
       const remaining = daysUntil(record.entrustEnd);
       return remaining >= 0 && remaining <= Number(publicExpiryFilter);
     });
@@ -49260,7 +49262,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V605" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V606" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49351,7 +49353,7 @@ ${changedLabels}
       !internalView && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyBookReview, { records, settings, openRequest: bookReviewOpenRequest, submit: submitBookReviews, openRecord: setEditing, visible: tab === "active" }),
       monthlyProgressOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyConfirmationProgress, { records: cloudConfirmationRecords || active, people: settings.personnel, lastLogins: frontLastLogins, close: () => setMonthlyProgressOpen(false) }),
       !internalView && tab === "active" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BusinessReportInbox, { records: cloudConfirmationRecords || active, resolve: resolveMonthlyPropertyReport, changeReport: changeMonthlyPropertyReport, archive: (record, status) => setArchiveChoice({ record, status, date: today(), salesPerson: record.salesPerson || "", reason: record.archiveReason || "" }) }),
-      showingPublic && publicUnlocked && publicScope === "mine" && publicPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyPropertyReport, { records: myProperties, person: publicPerson, submit: submitMonthlyPropertyReports, holdUntil: publicReportHoldUntil }),
+      showingPublic && publicUnlocked && publicScope === "mine" && publicExpiryFilter !== "archived" && publicPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyPropertyReport, { records: myProperties, person: publicPerson, submit: submitMonthlyPropertyReports, holdUntil: publicReportHoldUntil }),
       pptPickerOpen && selectedPptBaseRecords.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", { className: "ppt-order-float", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u8ABF\u6574\u672C\u6B21\u6392\u5E8F" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: "\u6B64\u9806\u5E8F\u6703\u4FDD\u7559\u5728\u672C\u9031" }),
@@ -49411,7 +49413,8 @@ ${changedLabels}
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicExpiryFilter === "30" ? "selected" : "", onClick: () => setPublicExpiryFilter("30"), children: [
             "30\u5929\u5167\u5230\u671F ",
             publicExpiry30Count
-          ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicExpiryFilter === "archived" ? "selected" : "", onClick: () => setPublicExpiryFilter("archived"), children: "\u5DF2\u4E0B\u67B6\u7269\u4EF6" })
         ] }),
         (publicScope === "mine" || publicScope === "all") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "public-search-tools", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "search", children: [
@@ -49432,7 +49435,7 @@ ${changedLabels}
           ] })
         ] }),
         publicScope === "activity" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DailyActivity, { records: recordsForView, compact: true }) : publicScope === "contacts" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContactDirectory, { people: contactPeople }) : publicScope === "team" && publicLeaderGroup ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeaderTeamOverview, { records: recordsForView, settings, group: publicLeaderGroup }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-          publicScope === "mine" && expiryAlerts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "expiry-alert", children: [
+          publicScope === "mine" && publicExpiryFilter !== "archived" && expiryAlerts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "expiry-alert", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u59D4\u8A17\u5230\u671F\u63D0\u9192" }),
             expiryAlerts.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
               r.caseName,
@@ -49442,7 +49445,7 @@ ${changedLabels}
               daysUntil(r.entrustEnd) <= 15 ? "\uFF0815\u5929\u5167\uFF09" : "\uFF0830\u5929\u5167\uFF09"
             ] }, r.id))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyTable, { records: publicTableRecords, columns: publicColumns, publicMode: true, zoom: publicZoom, expiryAnnotation: publicScope === "mine", onEdit: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyTable, { records: publicTableRecords, columns: publicColumns, publicMode: true, zoom: publicZoom, expiryAnnotation: publicScope === "mine" && publicExpiryFilter !== "archived", onEdit: () => {
           }, onArchive: () => {
           }, onRestore: () => {
           }, onRemove: () => {
@@ -53583,7 +53586,7 @@ ${xrefOffset}
     const showPpt = !!onPptChange && !publicMode;
     const areaGroup = (record) => isRentalRecord(record) ? "\u79DF\u4EF6" : areaCategory(record);
     const stickyCount = publicMode ? 0 : activeLead ? 7 : 4;
-    const displayedRecords = publicMode ? sortActiveRecords(records) : records;
+    const displayedRecords = publicMode ? records.some((record) => record.archived) ? sortArchivedRecords(records) : sortActiveRecords(records) : records;
     if (publicMode) {
       records = displayedRecords;
       showAreaGroups = true;
@@ -53596,8 +53599,9 @@ ${xrefOffset}
       const archiveLabel = `${displayRocDate(archiveDate)}${archiveStatus}${archiveStatus === "\u4E0B\u67B6\u6D3D\u958B\u767C" && r.archiveReason ? `\uFF1A${r.archiveReason}` : ""}`;
       if (publicMode) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "public-case-name", children: chunkText(r.caseName || "\u2014", 10).map((line, lineIndex) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: line }, `${line}-${lineIndex}`)) }),
-        note && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "case-name-note", children: note }),
+        note && !r.archived && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "case-name-note", children: note }),
         dailyMode && r._dailyAnnotation && !note.includes(r._dailyAnnotation) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "daily-case-annotation", children: r._dailyAnnotation }),
+        r.archived && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "public-archive-annotation", children: archiveLabel }),
         expiryAnnotation && daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { className: "mine-expiry-annotation", children: [
           "\u63D0\u9192",
           displayRocDate(r.entrustEnd),
