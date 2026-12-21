@@ -49272,7 +49272,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V611" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V612" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49362,7 +49362,7 @@ ${changedLabels}
       ] }),
       !internalView && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PropertyBookReview, { records, settings, openRequest: bookReviewOpenRequest, submit: submitBookReviews, openRecord: setEditing, visible: tab === "active" }),
       monthlyProgressOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyConfirmationProgress, { records: cloudConfirmationRecords || active, people: settings.personnel, lastLogins: frontLastLogins, close: () => setMonthlyProgressOpen(false) }),
-      !internalView && tab === "active" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BusinessReportInbox, { records: cloudConfirmationRecords || active, resolve: resolveMonthlyPropertyReport, changeReport: changeMonthlyPropertyReport, archive: (record, status) => setArchiveChoice({ record, status, date: today(), salesPerson: record.salesPerson || "", reason: record.archiveReason || "" }) }),
+      !internalView && tab === "active" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BusinessReportInbox, { records: cloudConfirmationRecords || active, resolve: resolveMonthlyPropertyReport, changeReport: changeMonthlyPropertyReport, archive: (record, status, reason = "") => archiveRecord(record, status, today(), record.salesPerson || "", reason || record.archiveReason || "") }),
       showingPublic && publicUnlocked && publicScope === "mine" && publicExpiryFilter !== "archived" && publicPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyPropertyReport, { records: myProperties, person: publicPerson, submit: submitMonthlyPropertyReports, holdUntil: publicReportHoldUntil }),
       pptPickerOpen && selectedPptBaseRecords.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", { className: "ppt-order-float", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u8ABF\u6574\u672C\u6B21\u6392\u5E8F" }),
@@ -54333,8 +54333,13 @@ ${xrefOffset}
     const developers = Array.from(new Set(items.flatMap((item) => developerNameLines(item.record.developer))));
     const shownItems = developerFilter ? items.filter((item) => developerNameLines(item.record.developer).includes(developerFilter)) : items;
     const action = (item) => {
-      if (item.report.status === "\u552E\u51FA\u4E0B\u67B6") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: () => archive(item.record, "\u552E\u51FA\u4E0B\u67B6"), children: "\u78BA\u8A8D\u552E\u51FA\u4E0B\u67B6" });
-      if (item.report.status === "\u4E0B\u67B6\u6D3D\u958B\u767C") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: () => archive(item.record, "\u4E0B\u67B6\u6D3D\u958B\u767C"), children: "\u78BA\u8A8D\u4E0B\u67B6" });
+      if (item.report.status === "\u552E\u51FA\u4E0B\u67B6") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: () => {
+        if (confirm(`\u78BA\u5B9A\u5C07\u300C${item.record.caseName || item.record.propertyNo}\u300D\u552E\u51FA\u4E0B\u67B6\uFF1F`)) archive(item.record, "\u552E\u51FA\u4E0B\u67B6");
+      }, children: "\u78BA\u8A8D\u552E\u51FA\u4E0B\u67B6" });
+      if (item.report.status === "\u4E0B\u67B6\u6D3D\u958B\u767C") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: () => {
+        if (confirm(`\u78BA\u5B9A\u5C07\u300C${item.record.caseName || item.record.propertyNo}\u300D\u4E0B\u67B6\uFF1F
+\u539F\u56E0\uFF1A${item.report.reason || "\u672A\u586B"}`)) archive(item.record, "\u4E0B\u67B6\u6D3D\u958B\u767C", item.report.reason || "");
+      }, children: "\u78BA\u8A8D\u4E0B\u67B6" });
       if (item.report.status === "\u8ACB\u8DDF\u958B\u767C\u696D\u52D92\u78BA\u8A8D") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "business-report-wait", children: "\u7B49\u5F85\u53E6\u4E00\u4F4D\u958B\u767C\u78BA\u8A8D\u59D4\u8A17\u4E2D" });
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => void resolve(item.record, item.key, true), children: "\u78BA\u8A8D\u5B8C\u6210" });
     };
