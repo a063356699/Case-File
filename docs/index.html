@@ -2179,7 +2179,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .tour-page .tour-table .tour-pair{gap:1px!important}
 .tour-page .tour-table th.tour-floor,.tour-page .tour-table td.tour-floor,.tour-page .tour-table th.tour-indoorPing,.tour-page .tour-table td.tour-indoorPing,.tour-page .tour-table th.tour-buildingPing,.tour-page .tour-table td.tour-buildingPing,.tour-page .tour-table th.tour-landPing,.tour-page .tour-table td.tour-landPing,.tour-page .tour-table th.tour-managementFee,.tour-page .tour-table td.tour-managementFee{white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important}
 .tour-page .tour-table td.tour-key,.tour-page .tour-table td.tour-key *{font-size:10px!important;line-height:1.3!important}
-.monthly-submit-dialog{text-align:center}.monthly-submit-dialog>p{margin:8px 0 0;font-size:17px}.monthly-submit-dialog>.primary{border-color:#9d1d18!important;background:#d9362f!important;color:#fff!important}
+.monthly-report-panel.all-selected{padding-bottom:96px}.monthly-submit-fixed{position:fixed;right:0;bottom:0;left:0;z-index:2400;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(18px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-top:2px solid #a91818;background:#d5232a;color:#fff;box-shadow:0 -8px 28px #5f11113d}.monthly-submit-fixed>div{display:flex;flex-direction:column}.monthly-submit-fixed b{font-size:18px}.monthly-submit-fixed span{font-size:13px}.monthly-submit-fixed button{min-width:150px;padding:11px 18px;border:2px solid #fff!important;border-radius:12px!important;background:#fff!important;color:#c51f25!important;font-size:17px!important;font-weight:900!important}@media(max-width:600px){.monthly-submit-fixed{gap:10px;padding-top:9px}.monthly-submit-fixed b{font-size:15px}.monthly-submit-fixed span{font-size:12px}.monthly-submit-fixed button{min-width:116px;padding:10px 12px;font-size:15px!important}}
 </style>
 </head>
 <body>
@@ -49272,7 +49272,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V609" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V610" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -54403,7 +54403,6 @@ ${xrefOffset}
     const [reasons, setReasons] = (0, import_react.useState)({});
     const [missingChoices, setMissingChoices] = (0, import_react.useState)([]);
     const [pendingChoiceChange, setPendingChoiceChange] = (0, import_react.useState)(null);
-    const [submitReminderOpen, setSubmitReminderOpen] = (0, import_react.useState)(false);
     const [now, setNow] = (0, import_react.useState)(Date.now());
     const firstConfirmationDate = "2026-07-30";
     const reportOf = (record) => Object.values(monthlyReportsOf(record._monthlyReports)).filter((report) => report.personId === person.id).sort((a, b) => String(b.reportedAt || "").localeCompare(String(a.reportedAt || "")))[0];
@@ -54449,7 +54448,6 @@ ${xrefOffset}
       const missingReason = selected.find((record) => choices[record.id] === "\u4E0B\u67B6\u6D3D\u958B\u767C" && !String(reasons[record.id] || "").trim());
       if (missingReason) {
         setMissingChoices([missingReason.id]);
-        setSubmitReminderOpen(false);
         setTimeout(() => document.getElementById(`report-${missingReason.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
         return alert(`${missingReason.caseName || missingReason.propertyNo} \u5FC5\u9808\u586B\u5BEB\u4E0B\u67B6\u539F\u56E0`);
       }
@@ -54458,18 +54456,17 @@ ${xrefOffset}
         setChoices({});
         setReasons({});
         setMissingChoices([]);
-        setSubmitReminderOpen(false);
       }
     };
     const applyChoice = (recordId, option) => {
       setChoices((previous) => {
         const next = { ...previous, [recordId]: option };
-        if (eligibleRecords.every((record) => Boolean(next[record.id]))) setSubmitReminderOpen(true);
         return next;
       });
       setMissingChoices((previous) => previous.filter((id) => id !== recordId));
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "monthly-report-panel", children: [
+    const allChoicesSelected = eligibleRecords.length > 0 && eligibleRecords.every((record) => Boolean(choices[record.id]));
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: `monthly-report-panel ${allChoicesSelected ? "all-selected" : ""}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-report-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u6BCF45\u5929\u7269\u4EF6\u78BA\u8A8D" }),
@@ -54512,15 +54509,16 @@ ${xrefOffset}
         ] }, record.id);
       }) }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-report-submit", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "primary", disabled: holdSeconds > 0, onClick: submitAll, children: holdSeconds > 0 ? `\u96F2\u7AEF\u5DF2\u6536\u5230\uFF0C\u8ACB\u4FDD\u7559\u756B\u9762 ${holdSeconds} \u79D2` : "\u9001\u51FA\u56DE\u5831" }),
+        !allChoicesSelected && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "primary", disabled: holdSeconds > 0, onClick: submitAll, children: holdSeconds > 0 ? `\u96F2\u7AEF\u5DF2\u6536\u5230\uFF0C\u8ACB\u4FDD\u7559\u756B\u9762 ${holdSeconds} \u79D2` : "\u9001\u51FA\u56DE\u5831" }),
         holdSeconds > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: "\u56DE\u5831\u5DF2\u9001\u9054\u96F2\u7AEF\uFF0C\u8ACB\u52FF\u95DC\u9589\u6216\u91CD\u65B0\u6574\u7406\u6B64\u9801\u3002" })
       ] }),
-      submitReminderOpen && holdSeconds === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "monthly-choice-change-backdrop", onMouseDown: (event) => event.target === event.currentTarget && setSubmitReminderOpen(false), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-choice-change-dialog monthly-submit-dialog", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "monthly-choice-change-close", "aria-label": "\u95DC\u9589", onClick: () => setSubmitReminderOpen(false), children: "\xD7" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u6848\u4EF6\u5DF2\u5168\u90E8\u9078\u64C7" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "\u76EE\u524D\u5C1A\u672A\u9001\u51FA\uFF0C\u8ACB\u9EDE\u300C\u9001\u51FA\u56DE\u5831\u300D\u624D\u6703\u5B8C\u6210\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "primary", onClick: () => void submitAll(), children: "\u9001\u51FA\u56DE\u5831" })
-      ] }) }),
+      allChoicesSelected && holdSeconds === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-submit-fixed", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u5DF2\u5168\u90E8\u9078\u64C7\uFF0C\u5C1A\u672A\u9001\u51FA" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u8ACB\u6AA2\u67E5\u5F8C\u9001\u51FA\u56DE\u5831" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => void submitAll(), children: "\u9001\u51FA\u56DE\u5831" })
+      ] }),
       pendingChoiceChange && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "monthly-choice-change-backdrop", onMouseDown: (event) => event.target === event.currentTarget && setPendingChoiceChange(null), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-choice-change-dialog", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "monthly-choice-change-close", "aria-label": "\u95DC\u9589", onClick: () => setPendingChoiceChange(null), children: "\xD7" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u78BA\u5B9A\u8981\u66F4\u6539\u9078\u64C7\uFF1F" }),
@@ -54539,7 +54537,7 @@ ${xrefOffset}
         }, children: "\u78BA\u8A8D" })
       ] }) })
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "monthly-report-panel", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: `monthly-report-panel ${allChoicesSelected ? "all-selected" : ""}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "monthly-report-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "\u6BCF45\u5929\u7269\u4EF6\u78BA\u8A8D" }),
