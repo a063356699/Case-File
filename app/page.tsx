@@ -2578,7 +2578,15 @@ export default function Home() {
   };
   const archiveRecord = (r: RecordItem, status = "下架洽開發", archiveDate = today(), salesPerson = r.salesPerson || "", reason = r.archiveReason || "") => {
     const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`)];
-    setRecords(prev => prev.map(x => x.id === r.id ? { ...x, status, archived: normalizeDateInput(archiveDate) || today(), salesPerson: salesPerson.trim(), archiveReason: status === "下架洽開發" ? reason.trim() : "", _archiveActionDate: today(), _archiveStatus: status, ...Object.fromEntries(cleanupKeys.map(key => [key, ""])) } : x)); setArchiveChoice(null); flash("已移至封存，並建立下架待辦");
+    const handledAt = new Date().toISOString();
+    const archiveAndResolveReports = (item: RecordItem) => {
+      const reports = monthlyReportsOf(item._monthlyReports);
+      Object.keys(reports).forEach(key => { if (reports[key]?.status && !reports[key].adminHandledAt) reports[key] = { ...reports[key], adminHandledAt: handledAt }; });
+      return { ...item, status, archived: normalizeDateInput(archiveDate) || today(), salesPerson: salesPerson.trim(), archiveReason: status === "下架洽開發" ? reason.trim() : "", _archiveActionDate: today(), _archiveStatus: status, _monthlyReports: JSON.stringify(reports), lastModifiedAt: handledAt, ...Object.fromEntries(cleanupKeys.map(key => [key, ""])) };
+    };
+    setRecords(prev => prev.map(x => x.id === r.id ? archiveAndResolveReports(x) : x));
+    setCloudConfirmationRecords(previous => previous ? previous.map(item => item.id === r.id ? archiveAndResolveReports(item) : item) : previous);
+    setArchiveChoice(null); flash("已移至封存，並建立下架待辦");
   };
   const completeArchiveCleanup = (record: RecordItem, key: string) => {
     const value = record[key] ? "" : today();
@@ -3694,7 +3702,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V608</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V609</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5638,7 +5646,7 @@ function MonthlyConfirmationProgress({ records, people, lastLogins, close }: { r
 
 function BusinessReportInbox({ records, resolve, changeReport, archive }: { records: RecordItem[]; resolve: (record: RecordItem, reportKey: string, keepActive?: boolean) => void; changeReport: (record: RecordItem, reportKey: string, status: string, reason?: string) => void; archive: (record: RecordItem, status: string) => void }) {
   const [developerFilter, setDeveloperFilter] = useState("");
-  const items = records.flatMap(record => {
+  const items = records.filter(isActiveCommission).flatMap(record => {
     const reports = monthlyReportsOf(record._monthlyReports);
     return Object.entries(reports).map(([key, report]) => ({ record, key, report })).filter(item => item.report?.status && !item.report.adminHandledAt);
   }).sort((a, b) => String(b.report.reportedAt || "").localeCompare(String(a.report.reportedAt || "")));

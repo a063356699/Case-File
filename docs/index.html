@@ -47791,7 +47791,16 @@ ${changedLabels}
     };
     const archiveRecord = (r, status = "\u4E0B\u67B6\u6D3D\u958B\u767C", archiveDate = today(), salesPerson = r.salesPerson || "", reason = r.archiveReason || "") => {
       const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`)];
-      setRecords((prev) => prev.map((x) => x.id === r.id ? { ...x, status, archived: normalizeDateInput(archiveDate) || today(), salesPerson: salesPerson.trim(), archiveReason: status === "\u4E0B\u67B6\u6D3D\u958B\u767C" ? reason.trim() : "", _archiveActionDate: today(), _archiveStatus: status, ...Object.fromEntries(cleanupKeys.map((key) => [key, ""])) } : x));
+      const handledAt = (/* @__PURE__ */ new Date()).toISOString();
+      const archiveAndResolveReports = (item) => {
+        const reports = monthlyReportsOf(item._monthlyReports);
+        Object.keys(reports).forEach((key) => {
+          if (reports[key]?.status && !reports[key].adminHandledAt) reports[key] = { ...reports[key], adminHandledAt: handledAt };
+        });
+        return { ...item, status, archived: normalizeDateInput(archiveDate) || today(), salesPerson: salesPerson.trim(), archiveReason: status === "\u4E0B\u67B6\u6D3D\u958B\u767C" ? reason.trim() : "", _archiveActionDate: today(), _archiveStatus: status, _monthlyReports: JSON.stringify(reports), lastModifiedAt: handledAt, ...Object.fromEntries(cleanupKeys.map((key) => [key, ""])) };
+      };
+      setRecords((prev) => prev.map((x) => x.id === r.id ? archiveAndResolveReports(x) : x));
+      setCloudConfirmationRecords((previous) => previous ? previous.map((item) => item.id === r.id ? archiveAndResolveReports(item) : item) : previous);
       setArchiveChoice(null);
       flash("\u5DF2\u79FB\u81F3\u5C01\u5B58\uFF0C\u4E26\u5EFA\u7ACB\u4E0B\u67B6\u5F85\u8FA6");
     };
@@ -49263,7 +49272,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V608" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V609" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -54307,7 +54316,7 @@ ${xrefOffset}
   }
   function BusinessReportInbox({ records, resolve, changeReport, archive }) {
     const [developerFilter, setDeveloperFilter] = (0, import_react.useState)("");
-    const items = records.flatMap((record) => {
+    const items = records.filter(isActiveCommission).flatMap((record) => {
       const reports = monthlyReportsOf(record._monthlyReports);
       return Object.entries(reports).map(([key, report]) => ({ record, key, report })).filter((item) => item.report?.status && !item.report.adminHandledAt);
     }).sort((a, b) => String(b.report.reportedAt || "").localeCompare(String(a.report.reportedAt || "")));
