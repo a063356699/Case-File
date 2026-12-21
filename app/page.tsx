@@ -3599,7 +3599,7 @@ export default function Home() {
       const response = await fetch(`${CASE_FILE_SUPABASE_URL}/rest/v1/rpc/case_file_front_report_batch`, {
         method: "POST",
         headers: { apikey: CASE_FILE_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_person_id: publicPerson.id, p_reports: entries.map(entry => ({ recordId: entry.record.id, status: entry.status, reason: entry.reason.trim() })) })
+        body: JSON.stringify({ p_person_id: publicPerson.id, p_reports: entries.map(entry => ({ recordId: entry.record.id, status: entry.status, reason: entry.reason.trim(), cycleMode: "batch-v1" })) })
       });
       if (!response.ok) throw new Error("front report batch sync failed");
     } catch { flash("回報未送出雲端，請確認網路後再送出"); return false; }
@@ -3610,7 +3610,7 @@ export default function Home() {
     setPublicRecords(previous => previous.map(item => {
       const entry = byId.get(item.id); if (!entry) return item;
       const reports = monthlyReportsOf(item._monthlyReports);
-      reports[reportKey] = { personId: publicPerson.id, personName: publicPerson.name, status: entry.status, reason: entry.reason.trim(), reportedAt: sentAt, dueDate: entry.status === "待確認" ? dueDate : "" };
+      reports[reportKey] = { personId: publicPerson.id, personName: publicPerson.name, status: entry.status, reason: entry.reason.trim(), reportedAt: sentAt, dueDate: entry.status === "待確認" ? dueDate : "", cycleMode: "batch-v1" };
       if (entry.status === "委託中") Object.entries(reports).forEach(([key, report]: [string, any]) => {
         if (key !== reportKey && report?.status === "請跟開發業務2確認" && !report.adminHandledAt && report.personId !== publicPerson.id) reports[key] = { ...report, adminHandledAt: sentAt, autoResolvedAt: sentAt, autoResolvedBy: publicPerson.name };
       });
@@ -3702,7 +3702,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V610</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V611</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5617,12 +5617,18 @@ function MonthlyConfirmationProgress({ records, people, lastLogins, close }: { r
   const [sort, setSort] = useState<{ key: ProgressSortKey; direction: "asc" | "desc" }>({ key: "pending", direction: "desc" });
   const activePeople = people.filter(person => person.status === "在職" && person.role !== "秘書");
   const progress = activePeople.map(person => {
-    const assigned = records.filter(record => nameMatches(record.developer, person.name)).filter(record => {
+    const personRecords = records.filter(record => nameMatches(record.developer, person.name));
+    const batchReports = personRecords.flatMap(record => Object.values(monthlyReportsOf(record._monthlyReports)) as any[]).filter(report => report.personId === person.id && report.cycleMode === "batch-v1" && report.reportedAt).sort((a, b) => String(b.reportedAt).localeCompare(String(a.reportedAt)));
+    const latestBatchDate = String(batchReports[0]?.reportedAt || "").slice(0, 10);
+    const batchDue = !!latestBatchDate && Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${latestBatchDate}T00:00:00`)) / 86400000) >= 45;
+    const legacyAssigned = personRecords.filter(record => {
       const date = normalizeDateInput(record.reportDate || "");
       return !!date && Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${date}T00:00:00`)) / 86400000) >= 30;
     });
+    const assigned = latestBatchDate ? personRecords : legacyAssigned;
     const reportOf = (record: RecordItem) => (Object.values(monthlyReportsOf(record._monthlyReports)) as any[]).filter(report => report.personId === person.id).sort((a, b) => String(b.reportedAt || "").localeCompare(String(a.reportedAt || "")))[0];
-    const pending = assigned.filter(record => { const report = reportOf(record); if (!report) return true; if (report.status === "待確認") return String(report.dueDate || "") <= today(); const date = String(report.reportedAt || "").slice(0, 10); return !date || Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${date}T00:00:00`)) / 86400000) >= 45; });
+    const dueFollowUps = assigned.filter(record => { const report = reportOf(record); return report?.status === "待確認" && String(report.dueDate || "") <= today(); });
+    const pending = latestBatchDate ? (batchDue ? assigned : dueFollowUps) : assigned.filter(record => { const report = reportOf(record); if (!report) return true; if (report.status === "待確認") return String(report.dueDate || "") <= today(); const date = String(report.reportedAt || "").slice(0, 10); return !date || Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${date}T00:00:00`)) / 86400000) >= 45; });
     const latest = assigned.map(reportOf).filter(Boolean).sort((a, b) => String(b.reportedAt || "").localeCompare(String(a.reportedAt || "")))[0];
     return { person, total: assigned.length, pending: pending.length, completed: Math.max(0, assigned.length - pending.length), latest: latest?.reportedAt || "", lastLogin: lastLogins[person.id] || "" };
   });
@@ -5666,7 +5672,12 @@ function MonthlyPropertyReport({ records, person, submit, holdUntil }: { records
   const [choices, setChoices] = useState<Record<string, string>>({}); const [reasons, setReasons] = useState<Record<string, string>>({}); const [missingChoices, setMissingChoices] = useState<string[]>([]); const [pendingChoiceChange, setPendingChoiceChange] = useState<{ recordId: string; caseName: string; from: string; to: string } | null>(null); const [now, setNow] = useState(Date.now()); const firstConfirmationDate = "2026-07-30";
   const reportOf = (record: RecordItem) => (Object.values(monthlyReportsOf(record._monthlyReports)) as any[]).filter(report => report.personId === person.id).sort((a, b) => String(b.reportedAt || "").localeCompare(String(a.reportedAt || "")))[0];
   const oldEnoughRecords = records.filter(record => { const date = normalizeDateInput(record.reportDate || ""); return !!date && Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${date}T00:00:00`)) / 86400000) >= 30; });
-  const eligibleRecords = oldEnoughRecords.filter(record => { const report = reportOf(record); if (!report) return true; if (report.status === "待確認") return report.dueDate <= today(); const lastDate = String(report.reportedAt || "").slice(0, 10); return !lastDate || Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${lastDate}T00:00:00`)) / 86400000) >= 45; });
+  const batchCycleReports = records.flatMap(record => Object.values(monthlyReportsOf(record._monthlyReports)) as any[]).filter(report => report.personId === person.id && report.cycleMode === "batch-v1" && report.reportedAt).sort((a, b) => String(b.reportedAt).localeCompare(String(a.reportedAt)));
+  const latestBatchCycleDate = String(batchCycleReports[0]?.reportedAt || "").slice(0, 10);
+  const batchCycleDue = !!latestBatchCycleDate && Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${latestBatchCycleDate}T00:00:00`)) / 86400000) >= 45;
+  const dueFollowUpRecords = records.filter(record => { const report = reportOf(record); return report?.status === "待確認" && String(report.dueDate || "") <= today(); });
+  // 舊制維持到人員下一次送出；送出後改為整批週期，45天內的新案件留到下一輪一起確認。
+  const eligibleRecords = latestBatchCycleDate ? (batchCycleDue ? records : dueFollowUpRecords) : oldEnoughRecords.filter(record => { const report = reportOf(record); if (!report) return true; if (report.status === "待確認") return report.dueDate <= today(); const lastDate = String(report.reportedAt || "").slice(0, 10); return !lastDate || Math.floor((Date.parse(`${today()}T00:00:00`) - Date.parse(`${lastDate}T00:00:00`)) / 86400000) >= 45; });
   const overdue = eligibleRecords.filter(record => { const report = reportOf(record); return report?.status === "待確認" && report.dueDate <= today(); });
   useEffect(() => { if (overdue.length) setTimeout(() => alert(`有 ${overdue.length} 筆待確認物件已到期，請重新確認`), 100); }, [overdue.map(record => record.id).join("|")]);
   const reportOptions = ["委託中", "請跟開發業務2確認", "售出下架", "下架洽開發", "待確認"];
