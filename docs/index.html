@@ -44852,7 +44852,7 @@ ${String(ex)}`);
   ].some((name) => String(record.caseName || "").includes(name)) || date === "2026-08-07" && ["\u81EA\u7531\u8DEF27", "\u5927\u667A\u8DEF53", "\u5927\u660C\u4E00\u8DEF43"].some((address) => String(record.address || "").includes(address));
   var dailyUpdateFields = (record, date) => {
     if (correctedWebsiteOnlyUpdate(record, date)) return [];
-    const restoredToday = String(record._restoredAt || "").slice(0, 10) === date && String(record.caseNameNote || "").includes(`${shortRocMonthDay(date)}\u91CD\u65B0\u4E0A\u67B6`);
+    const restoredToday = String(record._restoredAt || "").slice(0, 10) === date && String(record.caseNameNote || "").includes("\u91CD\u65B0\u4E0A\u67B6");
     const restoredAt = Date.parse(String(record.caseNameNoteModifiedAt || ""));
     const laterEdited = Number.isFinite(restoredAt) && Date.parse(String(record.lastModifiedAt || "")) > restoredAt;
     if (restoredToday && !laterEdited) return [];
@@ -44995,10 +44995,6 @@ ${String(ex)}`);
     if (iso) return `${String(Number(iso[1]) - 1911).padStart(3, "0")}.${String(Number(iso[2])).padStart(2, "0")}.${String(Number(iso[3])).padStart(2, "0")}`;
     const roc = text.match(/^(\d{2,3})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
     return roc ? `${roc[1].padStart(3, "0")}.${roc[2].padStart(2, "0")}.${roc[3].padStart(2, "0")}` : text;
-  };
-  var shortRocMonthDay = (v = "") => {
-    const parts = displayRocDate(v).split("/");
-    return parts.length === 3 ? `${parts[1]}/${parts[2]}` : displayRocDate(v);
   };
   var dailyNoteWithRocYear = (value = "", date = today()) => {
     const year = displayRocDate(date).split("/")[0];
@@ -45223,7 +45219,7 @@ ${String(ex)}`);
       if (history[restoredDate]) history[restoredDate] = history[restoredDate].filter((key) => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt");
       record = {
         ...record,
-        caseNameNote: `${shortRocMonthDay(restoredDate)}\u91CD\u65B0\u4E0A\u67B6`,
+        caseNameNote: `${displayRocDate(restoredDate)}\u91CD\u65B0\u4E0A\u67B6`,
         caseNameNoteModifiedAt: record.caseNameNoteModifiedAt || (/* @__PURE__ */ new Date()).toISOString(),
         _updateHistory: JSON.stringify(history),
         _dailyHighlight: "",
@@ -45233,9 +45229,9 @@ ${String(ex)}`);
     if (record.archived && record.status === "\u5230\u671F\u4E0B\u67B6" && validDate(record.entrustEnd) && !isExpired(record)) {
       const history = recordUpdateHistory(record);
       delete history[today()];
-      const reopenNote = `${shortRocMonthDay(today())}\u91CD\u65B0\u4E0A\u67B6`;
+      const reopenNote = `${displayRocDate(today())}\u91CD\u65B0\u4E0A\u67B6`;
       const existingNote = String(record.caseNameNote || "").trim();
-      const normalizedNote = existingNote === shortRocMonthDay(today()) ? reopenNote : existingNote;
+      const normalizedNote = dailyNoteWithRocYear(existingNote, today());
       record = {
         ...record,
         status: "\u59D4\u8A17\u4E2D",
@@ -47696,13 +47692,14 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       const preparedWithMarker = { ...normalizedEditing, school: schoolSummary(normalizedEditing), builtYear: normalizedEditing.completionDate ? String(Number(normalizedEditing.completionDate.split(/[./]/)[0])) : normalizedEditing.builtYear, floor: combinedFloor || normalizedEditing.floor, parking: combinedParking || normalizedEditing.parking, contractType: contractFromNo(normalizedEditing.propertyNo) || normalizedEditing.contractType, status: normalizedEditing.status || "\u59D4\u8A17\u4E2D", updateDate: normalizedEditing.updateDate || existing?.updateDate || today(), lastModifiedAt: normalizedEditing.lastModifiedAt || existing?.lastModifiedAt || "" };
       const { _materialEditAt, _editedFields, _caseNameBeforeEdit, ...prepared } = preparedWithMarker;
       const autoReopen = Boolean(existing?.archived) && existing?.status === "\u5230\u671F\u4E0B\u67B6" && validDate(prepared.entrustEnd) && !isExpired(prepared);
-      const reopenNote = `${shortRocMonthDay(today())}\u91CD\u65B0\u4E0A\u67B6`;
+      const reopenNote = `${displayRocDate(today())}\u91CD\u65B0\u4E0A\u67B6`;
+      const existingReopenNote = dailyNoteWithRocYear(String(prepared.caseNameNote || ""), today());
       const preparedForSave = autoReopen ? {
         ...prepared,
         status: "\u59D4\u8A17\u4E2D",
         archived: "",
         _restoredAt: today(),
-        caseNameNote: String(prepared.caseNameNote || "").includes(reopenNote) ? prepared.caseNameNote : [prepared.caseNameNote, reopenNote].filter(Boolean).join("\u3000"),
+        caseNameNote: existingReopenNote.includes(reopenNote) ? existingReopenNote : [existingReopenNote, reopenNote].filter(Boolean).join("\u3000"),
         caseNameNoteModifiedAt: (/* @__PURE__ */ new Date()).toISOString()
       } : prepared;
       const actualChangedFields = existing ? editedFieldKeys(preparedWithMarker).filter((key) => trackedValue(existing[key]) !== trackedValue(preparedForSave[key])) : [];
@@ -47836,7 +47833,7 @@ ${changedLabels}
           _lastArchiveReason: String(x.archiveReason || "").trim() || String(x._archiveStatus || x.status || "\u4E0B\u67B6").trim(),
           _restoredAt: today(),
           _restoredReason: restoreReason,
-          caseNameNote: `${shortRocMonthDay(today())}\u91CD\u65B0\u4E0A\u67B6`,
+          caseNameNote: `${displayRocDate(today())}\u91CD\u65B0\u4E0A\u67B6`,
           caseNameNoteModifiedAt: modifiedAt,
           updateDate: today(),
           lastModifiedAt: modifiedAt,
@@ -49272,7 +49269,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V612" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V613" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -53602,8 +53599,9 @@ ${xrefOffset}
       showAreaGroups = true;
     }
     const caseNameCell = (r, highlightCaseName = false) => {
-      const note = String(r.caseNameNote || "").trim();
-      const restoredLabel = r._restoredAt ? shortRocMonthDay(r._restoredAt) : "";
+      const rawNote = String(r.caseNameNote || "").trim();
+      const note = rawNote.includes("\u91CD\u65B0\u4E0A\u67B6") ? dailyNoteWithRocYear(rawNote, dateOnly(r._restoredAt || r.updateDate || today())) : rawNote;
+      const restoredLabel = r._restoredAt ? displayRocDate(r._restoredAt) : "";
       const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
       const archiveStatus = r.archived ? archiveStatusOf(r) : "\u5230\u671F\u4E0B\u67B6";
       const archiveLabel = `${displayRocDate(archiveDate)}${archiveStatus}${archiveStatus === "\u4E0B\u67B6\u6D3D\u958B\u767C" && r.archiveReason ? `\uFF1A${r.archiveReason}` : ""}`;

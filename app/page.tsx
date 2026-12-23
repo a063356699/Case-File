@@ -363,7 +363,7 @@ const correctedWebsiteOnlyUpdate = (record: RecordItem, date: string) => date ==
 ].some(name => String(record.caseName || "").includes(name)) || date === "2026-08-07" && ["自由路27", "大智路53", "大昌一路43"].some(address => String(record.address || "").includes(address));
 const dailyUpdateFields = (record: RecordItem, date: string) => {
   if (correctedWebsiteOnlyUpdate(record, date)) return [];
-  const restoredToday = String(record._restoredAt || "").slice(0, 10) === date && String(record.caseNameNote || "").includes(`${shortRocMonthDay(date)}重新上架`);
+  const restoredToday = String(record._restoredAt || "").slice(0, 10) === date && String(record.caseNameNote || "").includes("重新上架");
   const restoredAt = Date.parse(String(record.caseNameNoteModifiedAt || ""));
   const laterEdited = Number.isFinite(restoredAt) && Date.parse(String(record.lastModifiedAt || "")) > restoredAt;
   // 舊的重新上架資料可能仍保有舊欄位歷程；畫面不採用，但絕不改寫資料本身。
@@ -662,7 +662,7 @@ const applySourceLayoutFixes = (records: RecordItem[]) => records.map(record => 
     if (history[restoredDate]) history[restoredDate] = history[restoredDate].filter(key => key !== "caseName" && key !== "caseNameNote" && key !== "caseNameNoteModifiedAt");
     record = {
       ...record,
-      caseNameNote: `${shortRocMonthDay(restoredDate)}重新上架`,
+      caseNameNote: `${displayRocDate(restoredDate)}重新上架`,
       caseNameNoteModifiedAt: record.caseNameNoteModifiedAt || new Date().toISOString(),
       _updateHistory: JSON.stringify(history),
       _dailyHighlight: "",
@@ -673,9 +673,9 @@ const applySourceLayoutFixes = (records: RecordItem[]) => records.map(record => 
   if (record.archived && record.status === "到期下架" && validDate(record.entrustEnd) && !isExpired(record)) {
     const history = recordUpdateHistory(record);
     delete history[today()];
-    const reopenNote = `${shortRocMonthDay(today())}重新上架`;
+    const reopenNote = `${displayRocDate(today())}重新上架`;
     const existingNote = String(record.caseNameNote || "").trim();
-    const normalizedNote = existingNote === shortRocMonthDay(today()) ? reopenNote : existingNote;
+    const normalizedNote = dailyNoteWithRocYear(existingNote, today());
     record = {
       ...record,
       status: "委託中",
@@ -2465,13 +2465,14 @@ export default function Home() {
     const { _materialEditAt, _editedFields, _caseNameBeforeEdit, ...prepared } = preparedWithMarker;
     // 到期下架案件只要把委託結束改為今天或之後，即視為重新上架。
     const autoReopen = Boolean(existing?.archived) && existing?.status === "到期下架" && validDate(prepared.entrustEnd) && !isExpired(prepared);
-    const reopenNote = `${shortRocMonthDay(today())}重新上架`;
+    const reopenNote = `${displayRocDate(today())}重新上架`;
+    const existingReopenNote = dailyNoteWithRocYear(String(prepared.caseNameNote || ""), today());
     const preparedForSave = autoReopen ? {
       ...prepared,
       status: "委託中",
       archived: "",
       _restoredAt: today(),
-      caseNameNote: String(prepared.caseNameNote || "").includes(reopenNote) ? prepared.caseNameNote : [prepared.caseNameNote, reopenNote].filter(Boolean).join("　"),
+      caseNameNote: existingReopenNote.includes(reopenNote) ? existingReopenNote : [existingReopenNote, reopenNote].filter(Boolean).join("　"),
       caseNameNoteModifiedAt: new Date().toISOString(),
     } : prepared;
     const actualChangedFields = existing ? editedFieldKeys(preparedWithMarker).filter(key => trackedValue(existing[key]) !== trackedValue(preparedForSave[key])) : [];
@@ -2620,7 +2621,7 @@ export default function Home() {
         _lastArchiveReason: String(x.archiveReason || "").trim() || String(x._archiveStatus || x.status || "下架").trim(),
         _restoredAt: today(),
         _restoredReason: restoreReason,
-        caseNameNote: `${shortRocMonthDay(today())}重新上架`,
+        caseNameNote: `${displayRocDate(today())}重新上架`,
         caseNameNoteModifiedAt: modifiedAt,
         updateDate: today(),
         lastModifiedAt: modifiedAt,
@@ -3702,7 +3703,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V612</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V613</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5457,8 +5458,9 @@ function PropertyTable({ records, columns, publicMode = false, dailyMode = false
   const displayedRecords = publicMode ? (records.some(record => record.archived) ? sortArchivedRecords(records) : sortActiveRecords(records)) : records;
   if (publicMode) { records = displayedRecords; showAreaGroups = true; }
   const caseNameCell = (r: RecordItem, highlightCaseName = false) => {
-    const note = String(r.caseNameNote || "").trim();
-    const restoredLabel = r._restoredAt ? shortRocMonthDay(r._restoredAt) : "";
+    const rawNote = String(r.caseNameNote || "").trim();
+    const note = rawNote.includes("重新上架") ? dailyNoteWithRocYear(rawNote, dateOnly(r._restoredAt || r.updateDate || today())) : rawNote;
+    const restoredLabel = r._restoredAt ? displayRocDate(r._restoredAt) : "";
     const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
     const archiveStatus = r.archived ? archiveStatusOf(r) : "到期下架";
     const archiveLabel = `${displayRocDate(archiveDate)}${archiveStatus}${archiveStatus === "下架洽開發" && r.archiveReason ? `：${r.archiveReason}` : ""}`;
