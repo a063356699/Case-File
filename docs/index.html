@@ -49269,7 +49269,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V613" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V614" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -53600,7 +53600,8 @@ ${xrefOffset}
     }
     const caseNameCell = (r, highlightCaseName = false) => {
       const rawNote = String(r.caseNameNote || "").trim();
-      const note = rawNote.includes("\u91CD\u65B0\u4E0A\u67B6") ? dailyNoteWithRocYear(rawNote, dateOnly(r._restoredAt || r.updateDate || today())) : rawNote;
+      const restoreDate = String(r._restoredAt || r.updateDate || today()).slice(0, 10);
+      const note = rawNote.includes("\u91CD\u65B0\u4E0A\u67B6") ? dailyNoteWithRocYear(rawNote, restoreDate) : rawNote;
       const restoredLabel = r._restoredAt ? displayRocDate(r._restoredAt) : "";
       const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
       const archiveStatus = r.archived ? archiveStatusOf(r) : "\u5230\u671F\u4E0B\u67B6";
