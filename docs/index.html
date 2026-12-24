@@ -44652,7 +44652,7 @@ ${String(ex)}`);
     const completion = text.match(/建築完成日\s*(?:民國\s*)?(\d{2,3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/) || [];
     const completionDate = completion[1] ? `${completion[1].padStart(3, "0")}.${completion[2].padStart(2, "0")}.${completion[3].padStart(2, "0")}` : record.completionDate || "";
     const landShare = numberAfter("\u571F\u5730\u6301\u5206\u9762\u7A4D");
-    const indoor = [main, basement].reduce((sum, value) => sum + Number(value || 0), 0);
+    const indoor = Number(main) + Number(auxiliary);
     return {
       ...record,
       areaPaste: raw,
@@ -44662,7 +44662,7 @@ ${String(ex)}`);
       commonAreaPing: common || record.commonAreaPing || "",
       basementPing: basement || record.basementPing || "",
       buildingOtherPing: basement || record.buildingOtherPing || "",
-      registryIndoorPing: indoor ? String(Math.round(indoor * 1e3) / 1e3) : record.registryIndoorPing || "",
+      registryIndoorPing: (main || auxiliary) && Number.isFinite(indoor) ? String(Math.round(indoor * 1e3) / 1e3) : record.registryIndoorPing || "",
       completionDate,
       builtYear: completion[1] ? String(Number(completion[1])) : record.builtYear || "",
       // 房管「土地持分面積」僅供比對，不可覆蓋業務貼串原始的正式地坪。
@@ -44677,7 +44677,7 @@ ${String(ex)}`);
     const text = String(raw || "");
     const rows = [
       { label: "\u7E3D\u5EFA\u576A", present: /建物總面積\s*[\d,.]+\s*坪/.test(text), before: original.buildingPing, after: parsed.registryBuildingPing },
-      { label: "\u5BA4\u5167\u576A", present: /(?:主建物|地下室)\s*[\d,.]+\s*坪/.test(text), before: original.indoorPing, after: parsed.registryIndoorPing },
+      { label: "\u5BA4\u5167\u576A", present: /(?:主建物|附屬建物)\s*[\d,.]+\s*坪/.test(text), before: original.indoorPing, after: parsed.registryIndoorPing },
       { label: "\u5730\u576A", present: /土地持分面積\s*[\d,.]+\s*坪/.test(text), before: original.landPing, after: parsed.landSharePing }
     ];
     return rows.flatMap((row) => {
@@ -49269,7 +49269,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V614" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V615" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),

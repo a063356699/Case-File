@@ -240,14 +240,14 @@ const parseAreaPaste = (raw: string, record: RecordItem): RecordItem => {
   const completion = text.match(/建築完成日\s*(?:民國\s*)?(\d{2,3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/) || [];
   const completionDate = completion[1] ? `${completion[1].padStart(3, "0")}.${completion[2].padStart(2, "0")}.${completion[3].padStart(2, "0")}` : record.completionDate || "";
   const landShare = numberAfter("土地持分面積");
-  // 房管的室內坪數以「主建物＋地下室」計算；附屬建物、共同使用不計入。
-  const indoor = [main, basement].reduce((sum, value) => sum + Number(value || 0), 0);
+  // 室內坪數只計主建物和附屬建物，地下室與共同使用另列。
+  const indoor = Number(main) + Number(auxiliary);
   return {
     ...record, areaPaste: raw,
     registryBuildingPing: numberAfter("建物總面積") || record.registryBuildingPing || "",
     mainBuildingPing: main || record.mainBuildingPing || "", auxiliaryBuildingPing: auxiliary || record.auxiliaryBuildingPing || "",
     commonAreaPing: common || record.commonAreaPing || "", basementPing: basement || record.basementPing || "",
-    buildingOtherPing: basement || record.buildingOtherPing || "", registryIndoorPing: indoor ? String(Math.round(indoor * 1000) / 1000) : record.registryIndoorPing || "",
+    buildingOtherPing: basement || record.buildingOtherPing || "", registryIndoorPing: (main || auxiliary) && Number.isFinite(indoor) ? String(Math.round(indoor * 1000) / 1000) : record.registryIndoorPing || "",
     completionDate, builtYear: completion[1] ? String(Number(completion[1])) : record.builtYear || "",
     // 房管「土地持分面積」僅供比對，不可覆蓋業務貼串原始的正式地坪。
     landSharePing: landShare || record.landSharePing || ""
@@ -261,7 +261,7 @@ const areaPasteDifferences = (raw: string, parsed: RecordItem, original: RecordI
   const text = String(raw || "");
   const rows = [
     { label: "總建坪", present: /建物總面積\s*[\d,.]+\s*坪/.test(text), before: original.buildingPing, after: parsed.registryBuildingPing },
-    { label: "室內坪", present: /(?:主建物|地下室)\s*[\d,.]+\s*坪/.test(text), before: original.indoorPing, after: parsed.registryIndoorPing },
+    { label: "室內坪", present: /(?:主建物|附屬建物)\s*[\d,.]+\s*坪/.test(text), before: original.indoorPing, after: parsed.registryIndoorPing },
     { label: "地坪", present: /土地持分面積\s*[\d,.]+\s*坪/.test(text), before: original.landPing, after: parsed.landSharePing },
   ];
   return rows.flatMap(row => {
@@ -3703,7 +3703,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V614</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V615</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
