@@ -44855,8 +44855,10 @@ ${String(ex)}`);
     const restoredToday = String(record._restoredAt || "").slice(0, 10) === date && String(record.caseNameNote || "").includes("\u91CD\u65B0\u4E0A\u67B6");
     const restoredAt = Date.parse(String(record.caseNameNoteModifiedAt || ""));
     const laterEdited = Number.isFinite(restoredAt) && Date.parse(String(record.lastModifiedAt || "")) > restoredAt;
-    if (restoredToday && !laterEdited) return [];
+    const repricedOnRestore = restoredToday && Number.isFinite(restoredAt) && Date.parse(String(record.reducedPriceModifiedAt || "")) === restoredAt;
+    if (restoredToday && !laterEdited) return repricedOnRestore ? ["reducedPrice"] : [];
     const fields2 = (recordUpdateHistory(record)[date] || []).filter((key) => dailyActivityUpdateKeys.has(key)).filter((key) => {
+      if (restoredToday && key === "reducedPrice" && Date.parse(String(record.reducedPriceModifiedAt || "")) < restoredAt) return false;
       if (key === "builtYear" && /^(土地|建地|nan)?$/i.test(trackedValue(record.completionDate || record.builtYear))) return false;
       if (key === "parking" && trackedValue(record.parking) === trackedValue(record.parkingOwnership) && !trackedValue(record.parkingType) && !trackedValue(record.parkingMethod) && !trackedValue(record.parkingNo)) return false;
       return true;
@@ -44865,6 +44867,7 @@ ${String(ex)}`);
     const originalPriceEditedToday = String(record.priceModifiedAt || "").slice(0, 10) === date;
     const correctedFields = reducedPriceEditedToday && !originalPriceEditedToday && fields2.includes("price") && !fields2.includes("reducedPrice") ? [...fields2.filter((key) => key !== "price"), "reducedPrice"] : fields2;
     const displayColumn = { caseNameNote: "caseName", completionDate: "age", builtYear: "age", titleFloor: "floor", currentFloor: "floor", registryIndoorPing: "indoorPing", registryBuildingPing: "buildingPing", landSharePing: "landPing", parkingOwnership: "parking", parkingType: "parking", parkingMethod: "parking", parkingNo: "parking", coverage: "coverageFar", far: "coverageFar" };
+    if (repricedOnRestore) correctedFields.push("reducedPrice");
     return [...new Set(correctedFields.map((key) => displayColumn[key] || key))];
   };
   var dailyChangedLabels = (keys) => [...new Set(keys.map((key) => ({
@@ -49269,7 +49272,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V615" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V616" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -52506,8 +52509,7 @@ ${xrefOffset}
       const followUpNote = record.showingFollowUp === "\u66AB\u505C\u5E36\u770B\uFF0F\u7B49\u5F85\u696D\u52D9\u56DE\u8986" ? `${displayRocDate(record.showingFollowUpDate || selectedDate)}\u66AB\u505C\u5E36\u770B` : "";
       const displayCaseNote = dailyNoteWithRocYear(String(record.caseNameNote || "").trim() || followUpNote, selectedDate);
       const showingCaseNote = Boolean(displayCaseNote);
-      const isReopenNote = displayCaseNote.includes("\u91CD\u65B0\u4E0A\u67B6");
-      const dailyHighlights = showingCaseNote ? [.../* @__PURE__ */ new Set([...changed.filter((key) => key !== "caseNameNote" && key !== "caseNameNoteModifiedAt"), ...isReopenNote && String(record.reducedPrice || "").trim() ? ["reducedPrice"] : []])] : changed;
+      const dailyHighlights = showingCaseNote ? changed.filter((key) => key !== "caseNameNote" && key !== "caseNameNoteModifiedAt") : changed;
       return { ...record, caseNameNote: showingCaseNote ? displayCaseNote : changed.length ? `\u66F4\u65B0\uFF1A${dailyChangedLabels(changed).join("\u3001")}` : "", _dailyHighlight: JSON.stringify(dailyHighlights), ...restored ? { _dailyAnnotation: `${displayRocDate(selectedDate)}\u91CD\u65B0\u4E0A\u67B6`, _dailyAnnotationType: "restored" } : {} };
     });
     const removedRecords = records.filter((record) => !isCommissioned(record) && dateOnly2(record._archiveActionDate || record.archived) === selectedDate).map((record) => {
