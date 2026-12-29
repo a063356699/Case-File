@@ -48969,7 +48969,14 @@ ${changedLabels}
       return remaining >= 0 && remaining <= Number(publicExpiryFilter);
     });
     const normalizedPublicQuery = publicQuery.trim().toLowerCase();
-    const publicTableRecords = !normalizedPublicQuery ? publicExpiryRecords : publicExpiryRecords.filter((record) => [record.propertyNo, record.area, record.caseName, record.address, developerFullNameText(record.developer)].some((value) => String(value || "").toLowerCase().includes(normalizedPublicQuery)));
+    const companySearch = publicScope === "all" || publicScope === "archive";
+    const publicTerms = companySearch ? normalizedPublicQuery.split(/\s+/) : [normalizedPublicQuery];
+    const publicTableRecords = !normalizedPublicQuery ? publicExpiryRecords : publicExpiryRecords.filter((record) => {
+      const fields2 = [record.propertyNo, record.area, record.caseName, record.address, developerFullNameText(record.developer)];
+      if (companySearch) fields2.push(record.developer);
+      const values = fields2.map((value) => String(value || "").toLowerCase());
+      return publicTerms.every((term) => values.some((value) => value.includes(term)));
+    });
     const publicExpiry15Count = myProperties.filter((record) => {
       const remaining = daysUntil(record.entrustEnd);
       return remaining >= 0 && remaining <= 15;
@@ -49310,7 +49317,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V619" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V620" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
