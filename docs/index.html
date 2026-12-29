@@ -45036,6 +45036,15 @@ ${String(ex)}`);
     const d = /* @__PURE__ */ new Date(`${iso}T00:00:00`);
     return d.getFullYear() === year && d.getMonth() + 1 === month && d.getDate() === day ? iso : text;
   };
+  var parseIntakeReportDate = (input) => {
+    const text = input.trim();
+    const match = text.match(/^(?:(\d{1,4})([\/.-]))?(\d{1,2})([\/.-])(\d{1,2})$/);
+    if (!match || match[1] && (!Number(match[1]) || match[2] !== match[4] || match[1].length === 4 && Number(match[1]) <= 1911)) return "";
+    const iso = normalizeDateInput(text);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+    const date = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : "";
+  };
   var websiteEffectiveDate = (value = "") => {
     const text = String(value || "");
     const matched = text.match(/有效期\s*[:：]?\s*(\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2})/) || text.match(/(\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2})\s*刊登到期/);
@@ -49102,10 +49111,16 @@ ${changedLabels}
       const existing = target.linkedRecordId ? records.find((record2) => record2.id === target.linkedRecordId) : findMatchingIntakeRecord(target, records);
       const baseRecord = intakeToRecord(target, existing);
       if (!baseRecord.propertyNo || !baseRecord.caseName) return flash("\u7F3A\u5C11\u7269\u4EF6\u7DE8\u865F\u6216\u6848\u540D\uFF0C\u8ACB\u5148\u78BA\u8A8D\u8868\u55AE\u5167\u5BB9");
-      const dateInput = window.prompt("\u8ACB\u8F38\u5165\u9032\u6848\u65E5\u671F", displayRocDate(today()));
-      if (dateInput === null) return;
-      const selectedReportDate = normalizeDateInput(dateInput);
-      if (!validDate(selectedReportDate)) return flash("\u9032\u6848\u65E5\u671F\u683C\u5F0F\u4E0D\u6B63\u78BA\uFF0C\u8ACB\u8F38\u5165\u4F8B\u5982 115/12/16");
+      let selectedReportDate = "";
+      let dateHint = "\u8ACB\u8F38\u5165\u9032\u6848\u65E5\u671F";
+      let dateDefault = displayRocDate(today());
+      while (!selectedReportDate) {
+        const dateInput = window.prompt(dateHint, dateDefault);
+        if (dateInput === null) return;
+        selectedReportDate = parseIntakeReportDate(dateInput);
+        dateDefault = dateInput;
+        dateHint = "\u9032\u6848\u65E5\u671F\u4E0D\u53EF\u7A7A\u767D\uFF0C\u8ACB\u8F38\u5165\u6709\u6548\u65E5\u671F\uFF0C\u4F8B\u5982 " + displayRocDate(today());
+      }
       const record = { ...baseRecord, reportDate: selectedReportDate };
       if (existing) {
         const tracked = withTrackedUpdate(existing, record);
@@ -49317,7 +49332,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V620" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V621" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),

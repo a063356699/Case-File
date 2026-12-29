@@ -467,6 +467,15 @@ const normalizeDateInput = (v = "") => {
   const iso = `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
   const d = new Date(`${iso}T00:00:00`); return d.getFullYear() === year && d.getMonth() + 1 === month && d.getDate() === day ? iso : text;
 };
+const parseIntakeReportDate = (input: string) => {
+  const text = input.trim();
+  const match = text.match(/^(?:(\d{1,4})([\/.-]))?(\d{1,2})([\/.-])(\d{1,2})$/);
+  if (!match || (match[1] && (!Number(match[1]) || match[2] !== match[4] || (match[1].length === 4 && Number(match[1]) <= 1911)))) return "";
+  const iso = normalizeDateInput(text);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const date = new Date(iso + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : "";
+};
 const websiteEffectiveDate = (value = "") => {
   const text = String(value || "");
   const matched = text.match(/有效期\s*[:：]?\s*(\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2})/) || text.match(/(\d{3,4}[.\/-]\d{1,2}[.\/-]\d{1,2})\s*刊登到期/);
@@ -3554,10 +3563,16 @@ export default function Home() {
     const existing = target.linkedRecordId ? records.find(record => record.id === target.linkedRecordId) : findMatchingIntakeRecord(target, records);
     const baseRecord = intakeToRecord(target, existing);
     if (!baseRecord.propertyNo || !baseRecord.caseName) return flash("缺少物件編號或案名，請先確認表單內容");
-    const dateInput = window.prompt("請輸入進案日期", displayRocDate(today()));
-    if (dateInput === null) return;
-    const selectedReportDate = normalizeDateInput(dateInput);
-    if (!validDate(selectedReportDate)) return flash("進案日期格式不正確，請輸入例如 115/12/16");
+    let selectedReportDate = "";
+    let dateHint = "請輸入進案日期";
+    let dateDefault = displayRocDate(today());
+    while (!selectedReportDate) {
+      const dateInput = window.prompt(dateHint, dateDefault);
+      if (dateInput === null) return;
+      selectedReportDate = parseIntakeReportDate(dateInput);
+      dateDefault = dateInput;
+      dateHint = "進案日期不可空白，請輸入有效日期，例如 " + displayRocDate(today());
+    }
     const record = { ...baseRecord, reportDate: selectedReportDate };
     if (existing) {
       const tracked = withTrackedUpdate(existing, record);
@@ -3728,7 +3743,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V620</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V621</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
