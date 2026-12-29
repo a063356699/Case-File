@@ -957,7 +957,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
   .public-head h2{display:none}
   .scope-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;margin:0!important;flex:1;min-width:0}
   .scope-tabs button{width:100%;padding:6px 2px;font-size:11px;white-space:nowrap;border-radius:7px}
-  .public-expiry-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
+  .public-expiry-filters{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px;margin-bottom:5px!important}
   .public-expiry-filters button{padding:5px 2px;font-size:10px;white-space:nowrap}
   .public-search-tools{align-items:center;margin-bottom:5px!important;gap:4px!important}
   .public-search-tools .search{min-width:0;max-width:none}
@@ -1622,8 +1622,12 @@ body{background:#f8fbfe!important;color:#405064!important}
 .internal-public-app .public-head>div{flex-wrap:wrap!important}
 .internal-public-app .public-head .logged-person{order:1!important}
 .internal-public-app .public-head .public-logout{order:2!important;background:#d94a42!important;border-color:#bd3029!important;color:#fff!important;font-weight:900!important;box-shadow:0 2px 0 #9e2823!important}
-.internal-public-app .public-head .scope-tabs{order:3!important;flex-basis:100%!important;width:100%!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:4px!important}
+.internal-public-app .public-head .scope-tabs{order:3!important;flex-basis:100%!important;width:100%!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important;margin-top:4px!important}
 .internal-public-app .public-head .scope-tabs button{justify-content:center!important;width:100%!important}
+@media(max-width:440px){
+  .internal-public-app .public-head .scope-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .internal-public-app .public-head .scope-tabs button{padding:6px 1px!important;font-size:clamp(10px,2.9vw,12px)!important;white-space:normal!important}
+}
 
 /* PPT 選擇畫面內的排序與單件預覽。 */
 .ppt-order-float{display:none!important}

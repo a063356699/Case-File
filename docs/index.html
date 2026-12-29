@@ -964,7 +964,7 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
   .public-head h2{display:none}
   .scope-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;margin:0!important;flex:1;min-width:0}
   .scope-tabs button{width:100%;padding:6px 2px;font-size:11px;white-space:nowrap;border-radius:7px}
-  .public-expiry-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:5px!important}
+  .public-expiry-filters{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px;margin-bottom:5px!important}
   .public-expiry-filters button{padding:5px 2px;font-size:10px;white-space:nowrap}
   .public-search-tools{align-items:center;margin-bottom:5px!important;gap:4px!important}
   .public-search-tools .search{min-width:0;max-width:none}
@@ -1629,8 +1629,12 @@ body{background:#f8fbfe!important;color:#405064!important}
 .internal-public-app .public-head>div{flex-wrap:wrap!important}
 .internal-public-app .public-head .logged-person{order:1!important}
 .internal-public-app .public-head .public-logout{order:2!important;background:#d94a42!important;border-color:#bd3029!important;color:#fff!important;font-weight:900!important;box-shadow:0 2px 0 #9e2823!important}
-.internal-public-app .public-head .scope-tabs{order:3!important;flex-basis:100%!important;width:100%!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:4px!important}
+.internal-public-app .public-head .scope-tabs{order:3!important;flex-basis:100%!important;width:100%!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important;margin-top:4px!important}
 .internal-public-app .public-head .scope-tabs button{justify-content:center!important;width:100%!important}
+@media(max-width:440px){
+  .internal-public-app .public-head .scope-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .internal-public-app .public-head .scope-tabs button{padding:6px 1px!important;font-size:clamp(10px,2.9vw,12px)!important;white-space:normal!important}
+}
 
 /* PPT 選擇畫面內的排序與單件預覽。 */
 .ppt-order-float{display:none!important}
@@ -46307,6 +46311,10 @@ ${String(ex)}`);
     const [publicScope, setPublicScope] = (0, import_react.useState)("mine");
     const [publicExpiryFilter, setPublicExpiryFilter] = (0, import_react.useState)("all");
     const [publicQuery, setPublicQuery] = (0, import_react.useState)("");
+    const switchPublicScope = (scope) => {
+      if (scope !== publicScope) setPublicQuery("");
+      setPublicScope(scope);
+    };
     const [publicZoom, setPublicZoom] = (0, import_react.useState)(() => typeof window !== "undefined" && window.innerWidth <= 1100 ? 50 : 100);
     const [password, setPassword] = (0, import_react.useState)("");
     const [pendingPublicRestoreId, setPendingPublicRestoreId] = (0, import_react.useState)("");
@@ -48934,20 +48942,21 @@ ${changedLabels}
     const contactPeople = sortPeopleBySequence(settings.personnel.filter((person) => person.status === "\u5728\u8077" && person.name.trim() && String(person.phone || "").trim()));
     const publicContactCount = contactDirectoryOrder.filter((name) => contactPeople.some((person) => person.name.trim() === name)).length;
     const myProperties = active.filter((r) => nameMatches(r.developer, publicPerson?.name || ""));
-    const myArchivedProperties = archived.filter((r) => Boolean(String(r.archived || "").trim()) && nameMatches(r.developer, publicPerson?.name || ""));
+    const companyArchivedProperties = archived.filter((r) => Boolean(String(r.archived || "").trim()));
+    const myArchivedProperties = companyArchivedProperties.filter((r) => nameMatches(r.developer, publicPerson?.name || ""));
     const expiryAlerts = myProperties.filter((r) => daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30);
-    const publicBaseRecords = publicScope === "mine" ? (publicExpiryFilter === "archived" ? myArchivedProperties : myProperties).map((record) => ({ ...record, _showEntrustEndInPropertyNo: "1" })) : active;
+    const publicBaseRecords = publicScope === "mine" ? (publicExpiryFilter === "archived" ? myArchivedProperties : myProperties).map((record) => ({ ...record, _showEntrustEndInPropertyNo: "1" })) : publicScope === "archive" ? companyArchivedProperties : active;
     const publicExpiryRecords = publicScope !== "mine" || publicExpiryFilter === "all" ? publicBaseRecords : publicExpiryFilter === "archived" ? publicBaseRecords : publicBaseRecords.filter((record) => {
       const remaining = daysUntil(record.entrustEnd);
       return remaining >= 0 && remaining <= Number(publicExpiryFilter);
     });
     const normalizedPublicQuery = publicQuery.trim().toLowerCase();
     const publicTableRecords = !normalizedPublicQuery ? publicExpiryRecords : publicExpiryRecords.filter((record) => [record.propertyNo, record.area, record.caseName, record.address, developerFullNameText(record.developer)].some((value) => String(value || "").toLowerCase().includes(normalizedPublicQuery)));
-    const publicExpiry15Count = publicBaseRecords.filter((record) => {
+    const publicExpiry15Count = myProperties.filter((record) => {
       const remaining = daysUntil(record.entrustEnd);
       return remaining >= 0 && remaining <= 15;
     }).length;
-    const publicExpiry30Count = publicBaseRecords.filter((record) => {
+    const publicExpiry30Count = myProperties.filter((record) => {
       const remaining = daysUntil(record.entrustEnd);
       return remaining >= 0 && remaining <= 30;
     }).length;
@@ -49272,7 +49281,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V616" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V617" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -49396,19 +49405,20 @@ ${changedLabels}
             "\u767B\u9304\u4EBA\u54E1\uFF1A",
             publicPerson?.name || "\u696D\u52D9\u4EBA\u54E1"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: publicScope === "activity" ? "\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B" : publicScope === "mine" ? "\u6211\u7684\u7269\u4EF6" : publicScope === "team" ? `${publicLeaderGroup?.name || "\u6211\u7684\u7D44\u5225"}\u72C0\u6CC1` : publicScope === "contacts" ? `\u901A\u8A0A\u9304 ${publicContactCount}` : "\u7269\u4EF6\u7E3D\u8868" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: publicScope === "activity" ? "\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B" : publicScope === "mine" ? "\u6211\u7684\u7269\u4EF6" : publicScope === "team" ? `${publicLeaderGroup?.name || "\u6211\u7684\u7D44\u5225"}\u72C0\u6CC1` : publicScope === "contacts" ? `\u901A\u8A0A\u9304 ${publicContactCount}` : publicScope === "archive" ? "\u4E0B\u67B6\u5217\u8868" : "\u7269\u4EF6\u7E3D\u8868" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "scope-tabs", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicScope === "activity" ? "selected" : "", onClick: () => setPublicScope("activity"), children: "\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "mine" ? "selected" : "", onClick: () => setPublicScope("mine"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicScope === "activity" ? "selected" : "", onClick: () => switchPublicScope("activity"), children: "\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "mine" ? "selected" : "", onClick: () => switchPublicScope("mine"), children: [
               "\u6211\u7684\u7269\u4EF6 ",
               myProperties.length
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "all" ? "selected" : "", onClick: () => setPublicScope("all"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "all" ? "selected" : "", onClick: () => switchPublicScope("all"), children: [
               "\u7269\u4EF6\u7E3D\u8868 ",
               active.length
             ] }),
-            publicLeaderGroup && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicScope === "team" ? "selected" : "", onClick: () => setPublicScope("team"), children: "\u6211\u7684\u7D44\u5225" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "contacts" ? "selected" : "", onClick: () => setPublicScope("contacts"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicScope === "archive" ? "selected" : "", onClick: () => switchPublicScope("archive"), children: "\u4E0B\u67B6\u5217\u8868" }),
+            publicLeaderGroup && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicScope === "team" ? "selected" : "", onClick: () => switchPublicScope("team"), children: "\u6211\u7684\u7D44\u5225" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: publicScope === "contacts" ? "selected" : "", onClick: () => switchPublicScope("contacts"), children: [
               "\u901A\u8A0A\u9304 ",
               publicContactCount
             ] })
@@ -49424,16 +49434,19 @@ ${changedLabels}
             "30\u5929\u5167\u5230\u671F ",
             publicExpiry30Count
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicExpiryFilter === "archived" ? "selected" : "", onClick: () => setPublicExpiryFilter("archived"), children: "\u5DF2\u4E0B\u67B6\u7269\u4EF6" })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: publicExpiryFilter === "archived" ? "selected" : "", onClick: () => {
+            setPublicQuery("");
+            setPublicExpiryFilter("archived");
+          }, children: "\u500B\u4EBA\u4E0B\u67B6\u5217\u8868" })
         ] }),
-        (publicScope === "mine" || publicScope === "all") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "public-search-tools", children: [
+        (publicScope === "mine" || publicScope === "all" || publicScope === "archive") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "public-search-tools", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "search", children: [
             "\u2315",
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { value: publicQuery, onChange: (event) => setPublicQuery(event.target.value), placeholder: "\u641C\u5C0B\u7DE8\u865F\u3001\u5730\u5340\u3001\u6848\u540D\u3001\u5730\u5740\u3001\u958B\u767C\u2026" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => {
             setPublicQuery("");
-            setPublicExpiryFilter("all");
+            if (publicScope === "mine" && publicExpiryFilter !== "archived") setPublicExpiryFilter("all");
           }, children: "\u6E05\u9664\u7BE9\u9078" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "public-zoom-tools", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setPublicZoom((value) => Math.max(25, value - 10)), children: "\uFF0D\u7E2E\u5C0F" }),
