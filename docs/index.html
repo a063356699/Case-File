@@ -1631,6 +1631,10 @@ body{background:#f8fbfe!important;color:#405064!important}
 .internal-public-app .public-head .public-logout{order:2!important;background:#d94a42!important;border-color:#bd3029!important;color:#fff!important;font-weight:900!important;box-shadow:0 2px 0 #9e2823!important}
 .internal-public-app .public-head .scope-tabs{order:3!important;flex-basis:100%!important;width:100%!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important;margin-top:4px!important}
 .internal-public-app .public-head .scope-tabs button{justify-content:center!important;width:100%!important}
+@media(min-width:768px){
+  .internal-public-app .public-head .scope-tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .internal-public-app .public-head .scope-tabs button{white-space:nowrap!important}
+}
 @media(max-width:440px){
   .internal-public-app .public-head .scope-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
   .internal-public-app .public-head .scope-tabs button{padding:6px 1px!important;font-size:clamp(10px,2.9vw,12px)!important;white-space:normal!important}
@@ -49281,7 +49285,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V617" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V618" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
