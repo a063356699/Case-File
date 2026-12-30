@@ -49332,7 +49332,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V621" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V622" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -51261,12 +51261,15 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
       return roc ? `${roc[1].padStart(3, "0")}.${roc[2].padStart(2, "0")}.${roc[3].padStart(2, "0")}` : text;
     };
     const houseBuildingAge = (value = "") => {
-      const text = String(value || "").trim();
-      const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-      const roc = text.match(/^(\d{2,3})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
-      const westernYear = iso ? Number(iso[1]) : roc ? Number(roc[1]) + 1911 : 0;
-      const age = westernYear ? (/* @__PURE__ */ new Date()).getFullYear() - westernYear : NaN;
-      return Number.isFinite(age) && age >= 0 ? `\u7D04${age}\u5E74\u5C4B` : "";
+      const match = String(value || "").trim().match(/^(?:民國\s*)?(\d{1,4})(?:年(?:\d{1,2}月\d{1,2}日)?|[.\/-]\d{1,2}[.\/-]\d{1,2})?$/);
+      const year = Number(match?.[1]);
+      const roc = year >= 1912 ? year - 1911 : year;
+      if (!roc || roc > 999) return null;
+      const age = (/* @__PURE__ */ new Date()).getFullYear() - 1911 - roc;
+      return {
+        formula: `IF(YEAR(TODAY())-1911<${roc},"","\u7D04"&(YEAR(TODAY())-1911-${roc})&"\u5E74\u5C4B")`,
+        cached: age >= 0 ? `\u7D04${age}\u5E74\u5C4B` : ""
+      };
     };
     const halfWidth = (value = "") => String(value || "").replace(/[０-９]/g, (character) => String.fromCharCode(character.charCodeAt(0) - 65248)).replace(/[～〜﹣－–—-]/g, "~");
     const currentFloorValue = (value = "") => {
@@ -51453,7 +51456,7 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
         F23: record.titleFloor || floorParts[0] || "",
         M23: currentFloorValue(record.currentFloor || floorParts[1] || ""),
         F24: houseCompletionDate(record.completionDate || record.builtYear),
-        M24: houseBuildingAge(record.completionDate || record.builtYear),
+        M24: "",
         F25: record.direction || "",
         M25: record.currentState || "",
         F27: aboutMeter(record.road),
@@ -51852,6 +51855,20 @@ ${record.far || ""}`, imageDeveloper(record.developer || ""), displayNoteSegment
         inline.appendChild(textNode);
         cell.appendChild(inline);
       });
+      if (!isLand) {
+        const age = houseBuildingAge(String(record.completionDate || "").trim() || record.builtYear);
+        const cell = Array.from(visibleDocument.getElementsByTagNameNS(spreadsheetNs, "c")).find((item) => item.getAttribute("r") === "M24");
+        if (age && cell) {
+          const formula = visibleDocument.createElementNS(spreadsheetNs, "f");
+          formula.textContent = age.formula;
+          const cached = visibleDocument.createElementNS(spreadsheetNs, "v");
+          cached.textContent = age.cached;
+          cell.setAttribute("t", "str");
+          while (cell.firstChild) cell.removeChild(cell.firstChild);
+          cell.appendChild(formula);
+          cell.appendChild(cached);
+        }
+      }
       zip.file(visibleSheetPath, serializer.serializeToString(visibleDocument));
     }
     const keyXml = await zip.file("xl/worksheets/sheet2.xml")?.async("string");

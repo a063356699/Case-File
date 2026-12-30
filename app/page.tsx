@@ -3743,7 +3743,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V621</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V622</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{expiredUnarchived.length > 0 && <button className="expired-entrust-button" onClick={() => setExpiryReminderOpen(true)}>委託到期 {expiredUnarchived.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -4300,12 +4300,15 @@ async function downloadColorWorkbook(record: RecordItem, personnel: Person[] = [
     return roc ? `${roc[1].padStart(3, "0")}.${roc[2].padStart(2, "0")}.${roc[3].padStart(2, "0")}` : text;
   };
   const houseBuildingAge = (value = "") => {
-    const text = String(value || "").trim();
-    const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    const roc = text.match(/^(\d{2,3})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
-    const westernYear = iso ? Number(iso[1]) : roc ? Number(roc[1]) + 1911 : 0;
-    const age = westernYear ? new Date().getFullYear() - westernYear : NaN;
-    return Number.isFinite(age) && age >= 0 ? `約${age}年屋` : "";
+    const match = String(value || "").trim().match(/^(?:民國\s*)?(\d{1,4})(?:年(?:\d{1,2}月\d{1,2}日)?|[.\/-]\d{1,2}[.\/-]\d{1,2})?$/);
+    const year = Number(match?.[1]);
+    const roc = year >= 1912 ? year - 1911 : year;
+    if (!roc || roc > 999) return null;
+    const age = new Date().getFullYear() - 1911 - roc;
+    return {
+      formula: `IF(YEAR(TODAY())-1911<${roc},"","約"&(YEAR(TODAY())-1911-${roc})&"年屋")`,
+      cached: age >= 0 ? `約${age}年屋` : "",
+    };
   };
   const halfWidth = (value = "") => String(value || "").replace(/[０-９]/g, character => String.fromCharCode(character.charCodeAt(0) - 0xFEE0)).replace(/[～〜﹣－–—-]/g, "~");
   const currentFloorValue = (value = "") => {
@@ -4409,7 +4412,7 @@ async function downloadColorWorkbook(record: RecordItem, personnel: Person[] = [
       ...commonValues, F13: pingValue(record.registryBuildingPing || record.buildingPing), M13: pingValue(record.landSharePing || record.landPing), F14: pingValue(record.registryIndoorPing || record.indoorPing), M14: pingValue(record.buildingOtherPing || record.basementPing),
       F15: pingValue(record.mainBuildingPing), M15: noParking ? "無車位" : record.parkingType || record.parking || "", F16: pingValue(record.auxiliaryBuildingPing), M16: noParking ? "" : record.parkingMethod || "", F17: pingValue(record.commonAreaPing), M17: noParking ? "" : record.parkingNo || "",
       F19: typeShort(record.type), M19: record.buildingName || "", F20: `${record.unitsPerFloor || ""}戶`, M20: `${record.elevatorCount || ""}部`, F21: record.managementMethod || "", M21: houseManagementFee(record.managementFee), F22: layoutForHouseWorkbook(record.layout || "", record.type),
-      F23: record.titleFloor || floorParts[0] || "", M23: currentFloorValue(record.currentFloor || floorParts[1] || ""), F24: houseCompletionDate(record.completionDate || record.builtYear), M24: houseBuildingAge(record.completionDate || record.builtYear), F25: record.direction || "", M25: record.currentState || "",
+      F23: record.titleFloor || floorParts[0] || "", M23: currentFloorValue(record.currentFloor || floorParts[1] || ""), F24: houseCompletionDate(record.completionDate || record.builtYear), M24: "", F25: record.direction || "", M25: record.currentState || "",
       F27: aboutMeter(record.road), M27: [record.coverage, record.far].filter(Boolean).join("/"), F28: aboutMeter(record.frontage), M28: aboutMeter(record.depth), F29: record.market || "", F30: record.park || "", F31: schoolSummary(record),
       F33: taxValue(record.generalLandValueTax || ""), F34: taxValue(record.selfUseLandValueTax || ""), F35: "$- 依稅單為準", C37: noteParts[0], C38: noteParts[1], C39: noteParts[2], C40: noteParts[3], B41: cleanNotes, P44: developerContact,
     };
@@ -4664,6 +4667,21 @@ async function downloadColorWorkbook(record: RecordItem, personnel: Person[] = [
       const textNode = visibleDocument.createElementNS(spreadsheetNs, "t"); textNode.textContent = "";
       inline.appendChild(textNode); cell.appendChild(inline);
     });
+    // 清除範本公式後再寫入屋齡，避免被上一段清空。保留原儲存格的列印樣式。
+    if (!isLand) {
+      const age = houseBuildingAge(String(record.completionDate || "").trim() || record.builtYear);
+      const cell = Array.from(visibleDocument.getElementsByTagNameNS(spreadsheetNs, "c")).find(item => item.getAttribute("r") === "M24");
+      if (age && cell) {
+        const formula = visibleDocument.createElementNS(spreadsheetNs, "f");
+        formula.textContent = age.formula;
+        const cached = visibleDocument.createElementNS(spreadsheetNs, "v");
+        cached.textContent = age.cached;
+        cell.setAttribute("t", "str");
+        while (cell.firstChild) cell.removeChild(cell.firstChild);
+        cell.appendChild(formula);
+        cell.appendChild(cached);
+      }
+    }
     zip.file(visibleSheetPath, serializer.serializeToString(visibleDocument));
   }
 
