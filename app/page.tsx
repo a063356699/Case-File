@@ -2549,9 +2549,14 @@ export default function Home() {
         : latestSegments;
       next = { ...next, _latestNoteSegments: JSON.stringify(latestSegments), _latestNoteFragments: JSON.stringify(latestFragments), _latestNoteSegmentsPublishedAt: new Date().toISOString() };
     }
-    if (existing && autoReopen) next = logDailyRestore(existing, Object.assign({}, existing, next), changedFields);
-    else if (existing && publishDaily && changedFields.length) next = logDailyUpdate(existing, Object.assign({}, existing, next), today(), changedFields);
-    const savedRecord = Object.assign({} as RecordItem, next);
+    let savedRecord = Object.assign({} as RecordItem, next);
+    if (existing && autoReopen) savedRecord = logDailyRestore(existing, savedRecord, changedFields);
+    else if (existing && publishDaily && changedFields.length) savedRecord = logDailyUpdate(existing, savedRecord, today(), changedFields);
+    else if (existing && !publishDaily) savedRecord = correctLatestActivity(existing, savedRecord);
+    else if (!existing && savedRecord.reportDate && !activityEntries(savedRecord).length) {
+      const date = correctedReportDate(savedRecord);
+      if (date && validDate(date)) savedRecord = appendActivity(savedRecord, { date, type: "新增", detail: "新增物件", at: new Date().toISOString() });
+    }
     setRecords(prev => prev.some(r => r.id === savedRecord.id) ? prev.map(r => r.id === savedRecord.id ? savedRecord : r) : [savedRecord, ...prev]);
     setIntakeDrafts(previous => previous.map(draft => draft.linkedRecordId === savedRecord.id ? { ...draft, values: syncRecordToDraftValues(draft, savedRecord) } : draft));
     setEditing(null);
@@ -2584,7 +2589,7 @@ export default function Home() {
     // 暫存一律先寫回正式案件資料。過去有連結進案草稿的案件只更新草稿，
     // 畫面切換後便可能重新讀到舊的案件副本而看起來像資料遺失。
     const savedRecords = records.some(record => record.id === next.id)
-      ? records.map(record => record.id === next.id ? { ...record, ...next } : record)
+      ? records.map(record => record.id === next.id ? Object.assign({}, record, next, { _activityLog: JSON.stringify(priorActivities(record)) }) : record)
       : [next, ...records];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecords));
     setRecords(savedRecords);
@@ -3757,7 +3762,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V629</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V630</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5238,10 +5243,35 @@ function activityEntries(r: RecordItem): ActivityEntry[] {
     return Array.isArray(entries) ? entries.filter(e => e && typeof e.date === "string" && typeof e.detail === "string") : [];
   } catch { return []; }
 }
+function activitySnapshot(r: RecordItem, event: ActivityEntry): ActivityEntry {
+  const values = Object.fromEntries([...new Set([...dailyColumns, ...dailyActivityUpdateKeys, "reducedPrice", "registryIndoorPing", "registryBuildingPing", "landSharePing", "type", "builtYear", "completionDate", "titleFloor", "currentFloor", "parkingType", "parkingMethod", "parkingNo", "parkingOwnership", "coverage", "far"])].map(k => [k, String(r[k] ?? "")]));
+  return { ...event, name: r.caseName, no: r.propertyNo, address: r.address, developer: r.developer, values };
+}
 function appendActivity(r: RecordItem, event: ActivityEntry): RecordItem {
-  const values = Object.fromEntries([...new Set([...dailyColumns, ...dailyActivityUpdateKeys])].map(k => [k, String(r[k] ?? "")]));
-  const snapshot = { ...event, name: r.caseName, no: r.propertyNo, address: r.address, developer: r.developer, values };
-  return Object.assign({}, r, { _activityLog: JSON.stringify([...activityEntries(r), snapshot]) });
+  return Object.assign({}, r, { _activityLog: JSON.stringify([...activityEntries(r), activitySnapshot(r,event)]) });
+}
+// 舊版進案可能只有日期而沒有快照。第一次發布前取儲存前的資料，不能使用即將發布的新價格。
+function priorActivities(r: RecordItem) {
+  const entries = activityEntries(r);
+  const latest = propertyActivityRows([r], addDaysIso(today(), 1))[0]?.event;
+  if (!latest) return entries;
+  // 同日同類別以最後寫入的那一筆為準。
+  const last = entries.map(e => e.date + e.type).lastIndexOf(latest.date + latest.type);
+  if (last < 0) entries.push(activitySnapshot(r, latest));
+  else if (!entries[last].values) entries[last] = activitySnapshot(r, entries[last]);
+  return entries;
+}
+function correctLatestActivity(previous: RecordItem, next: RecordItem) {
+  const entries = priorActivities(previous);
+  if (!entries.length) return next;
+  const last = entries.reduce((i,e,j) => e.date >= entries[i].date ? j : i, 0);
+  const event = entries[last];
+  const fields = event.fields || [];
+  const detail = event.type === "更新" && fields.length
+    ? activityUpdateDetail(next, fields, event.detail.split("、").filter(x => /^(重新上架|恢復委託中)$/.test(x)).join("、"))
+    : event.detail;
+  entries[last] = activitySnapshot(next, { ...event, detail });
+  return Object.assign({}, next, { _activityLog: JSON.stringify(entries) });
 }
 function logDailyArchive(r: RecordItem) {
   const status = archiveStatusOf(r);
@@ -5252,23 +5282,17 @@ function logDailyArchive(r: RecordItem) {
 function logDailyUpdate(previous: RecordItem, next: RecordItem, date: string, keys: string[], restore = "") {
   const fields = [...new Set(keys.filter(k => dailyActivityUpdateKeys.has(k) && !(restore && k === "caseNameNote")))];
   if (!fields.length && !restore) return next;
-  // 保留同日較早的發布。舊版每天只有最後一次的欄位，不能反推當時的價格或文字。
-  let result: RecordItem = Object.assign({}, next, { _activityLog: previous._activityLog || "[]" });
-  if (!activityEntries(previous).some(e => e.date === date && e.type === "更新")) {
-    const oldFields = dailyUpdateFields(previous, date);
-    const oldRestore = previous._restoredAt?.slice(0, 10) === date;
-    if (oldFields.length || oldRestore) {
-      const prior: ActivityEntry = { date, type: "更新", fields: oldFields, detail: [oldRestore ? "重新上架" : "", ...dailyChangedLabels(oldFields)].filter(Boolean).join("、") };
-      result._activityLog = JSON.stringify([...activityEntries(previous), prior]);
-    }
-  }
+  const result = Object.assign({}, next, { _activityLog: JSON.stringify(priorActivities(previous)) });
+  return appendActivity(result, { date, type: "更新", at: new Date().toISOString(), fields, detail: activityUpdateDetail(next, fields, restore) });
+}
+function activityUpdateDetail(next: RecordItem, fields: string[], restore: string) {
   const details = fields.map(k => {
     const label = dailyChangedLabels([k])[0];
     if (k === "notes") return label;
     const value = String(next[k] || "").trim();
     return label + "：" + (value ? value + (["price","reducedPrice"].includes(k) ? "萬" : "") : "清空");
   });
-  return appendActivity(result, { date, type: "更新", at: new Date().toISOString(), fields, detail: [restore, ...details].filter(Boolean).join("、") });
+  return [restore, ...details].filter(Boolean).join("、");
 }
 function logDailyRestore(previous: RecordItem, next: RecordItem, fields: string[] = [], reopened = true) {
   const prior = previous.archived && !activityEntries(previous).some(e => e.type === "下架" && e.date === (previous._archiveActionDate || previous.archived))
@@ -5300,7 +5324,7 @@ function propertyActivityRows(records: RecordItem[], asOf = today()) {
     if (r.archived) add(day(r._archiveActionDate || r.archived), "下架", [displayRocDate(r.archived), archiveStatusOf(r), r.archiveReason].filter(Boolean).join(" "));
     for (const event of entries) {
       if (!event.date || !validDate(event.date) || event.date >= asOf) continue;
-      const search = [event.date, displayRocDate(event.date), event.type + "物件", event.detail, event.name, event.no, event.address, event.developer, r.propertyNo, r.caseName, r.address, r.area, r.developer, developerFullNameText(r.developer)].join(" ").toLowerCase();
+      const search = [event.date, displayRocDate(event.date), event.type + "物件", event.detail, event.name ?? r.caseName, event.no ?? r.propertyNo, event.address ?? r.address, event.values?.area ?? r.area, event.developer ?? r.developer, developerFullNameText(event.developer ?? r.developer), event.values?.price, event.values?.reducedPrice, event.values?.layout].join(" ").toLowerCase();
       rows.push({ record: r, event, search });
     }
   }
@@ -5340,9 +5364,9 @@ function activityTableRecord({ record, event }: ActivityRow, key: string, index:
   return Object.assign({}, record, event.values, {
     id: record.id + "|" + event.date + "|" + key + "|" + index,
     _sourceActivityId: record.id,
-    propertyNo: event.no || record.propertyNo, caseName: event.name || record.caseName,
-    reportDate: correctedReportDate(record),
-    address: event.address || record.address, developer: event.developer || record.developer,
+    propertyNo: event.no ?? record.propertyNo, caseName: event.name ?? record.caseName,
+    reportDate: correctedReportDate(Object.assign({}, record,event.values)),
+    address: event.address ?? record.address, developer: event.developer ?? record.developer,
     archived: "", caseNameNote: note, _dailyAnnotation: "", _dailyHighlight: JSON.stringify(fields),
     _dailyHideKey: compact ? "" : event.date + "|" + key + "|" + record.id,
   });
@@ -5406,8 +5430,13 @@ function DailyActivity({ records, compact = false, onEdit }: { records: RecordIt
     const reason = status === "下架洽開發" ? String(record.archiveReason || "").trim() : "";
     return Object.assign({}, record, { caseNameNote: `${displayRocDate(record.archived || record._archiveActionDate)}${status}${reason ? `：${reason}` : ""}`, _dailyHighlight: "[]" });
   });
+  // 同一天新增後又發布更新時，新增區也必須讀取當時的版本。
+  const addedRecords = records.filter(record => dateOnly(record._dailyAddedAt || record.reportDate) === selectedDate && dateOnly(record._restoredAt) !== selectedDate).map(record => {
+    const entry = activityEntries(record).find(e => e.type === "新增" && e.date === selectedDate);
+    return entry?.values ? Object.assign({}, record, entry.values, { caseNameNote: "", _dailyHighlight: "[]" }) : record;
+  });
   const groups = [
-    { key: "added", title: "新增物件", records: records.filter(record => dateOnly(record._dailyAddedAt || record.reportDate) === selectedDate && dateOnly(record._restoredAt) !== selectedDate) },
+    { key: "added", title: "新增物件", records: addedRecords },
     { key: "updated", title: "更新物件", records: updateRecords },
     { key: "removed", title: "下架物件", records: removedRecords },
   ].map(group => ({ ...group, records: group.records.filter(record => !hiddenItems.includes(`${selectedDate}|${group.key}|${record.id}`)).map(record => compact ? record : Object.assign({}, record, { _dailyHideKey: `${selectedDate}|${group.key}|${record.id}` })) }));
