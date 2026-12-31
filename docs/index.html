@@ -45059,7 +45059,8 @@ ${String(ex)}`);
     if (savedStatus && savedStatus !== "\u59D4\u8A17\u4E2D") return savedStatus;
     if (currentStatus && currentStatus !== "\u59D4\u8A17\u4E2D") return currentStatus;
     if (String(r.archived || "").trim() && String(r.archiveReason || "").trim()) return "\u4E0B\u67B6\u6D3D\u958B\u767C";
-    if (savedStatus) return savedStatus;
+    if (r.archived && isExpired(r) && r.archived === addDaysIso(r.entrustEnd, 1)) return "\u5230\u671F\u4E0B\u67B6";
+    if (savedStatus && !r.archived) return savedStatus;
     return String(r.archived || "").trim() ? "\u4E0B\u67B6" : currentStatus || "\u59D4\u8A17\u4E2D";
   };
   var escapeArchiveTableHtml = (value = "") => String(value || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
@@ -46226,7 +46227,7 @@ ${String(ex)}`);
         return records.find((record) => record.id === current.id) || current;
       });
     }, [records]);
-    const [expiryReminderOpen, setExpiryReminderOpen] = (0, import_react.useState)(false);
+    const [expiryDay, setExpiryDay] = (0, import_react.useState)(today);
     const [websitePoReminderOpen, setWebsitePoReminderOpen] = (0, import_react.useState)(false);
     const [archiveCleanupReminderOpen, setArchiveCleanupReminderOpen] = (0, import_react.useState)(false);
     const [archiveCleanupSort, setArchiveCleanupSort] = (0, import_react.useState)({ key: "", direction: "asc" });
@@ -47163,14 +47164,25 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
       { label: "5168", date: normalizeDateInput(settings.expiry5168 || ""), leadDays: 1 },
       { label: "\u7D93\u7D00\u4EBA", date: normalizeDateInput(settings.brokerExpiry || ""), leadDays: 30 }
     ].filter((item) => validDate(item.date) && item.date <= addDaysIso(today(), item.leadDays));
-    const expiredUnarchived = (0, import_react.useMemo)(() => records.filter((r) => isCommissioned(r) && isExpired(r)), [records]);
+    (0, import_react.useEffect)(() => {
+      if (internalView || tab === "public") return;
+      const refreshDay = () => setExpiryDay(today());
+      refreshDay();
+      const timer = window.setInterval(refreshDay, 3e4);
+      window.addEventListener("focus", refreshDay);
+      return () => {
+        window.clearInterval(timer);
+        window.removeEventListener("focus", refreshDay);
+      };
+    }, [internalView, tab]);
+    const expiredUnarchived = (0, import_react.useMemo)(() => records.filter((r) => isCommissioned(r) && isExpired(r)), [records, expiryDay]);
     (0, import_react.useEffect)(() => {
       if (!storageReady || internalView || tab === "public" || !expiredUnarchived.length) return;
       const cleanupKeys = ["housingDownDate", "bookDownDate", "salesBookDownDate", ...archiveWebsiteTasks.map(([field]) => `${field}DownDate`)];
       const expiredIds = new Set(expiredUnarchived.map((record) => record.id));
       const modifiedAt = (/* @__PURE__ */ new Date()).toISOString();
       setRecords((previous) => previous.map((record) => {
-        if (!expiredIds.has(record.id)) return record;
+        if (!expiredIds.has(record.id) || !isCommissioned(record) || !isExpired(record)) return record;
         const archiveDate = nextDate(record.entrustEnd);
         return {
           ...record,
@@ -47183,9 +47195,8 @@ ${dueToday.map((record) => record.caseName || record.propertyNo).join("\n")}`), 
           ...Object.fromEntries(cleanupKeys.map((key) => [key, ""]))
         };
       }));
-      setExpiryReminderOpen(false);
       flash(`\u5DF2\u81EA\u52D5\u5230\u671F\u4E0B\u67B6 ${expiredUnarchived.length} \u7B46\uFF0C\u4E26\u767C\u5E03\u6BCF\u65E5\u7269\u4EF6\u52D5\u614B`);
-    }, [storageReady, internalView, tab, expiredUnarchived.map((record) => record.id).join("|")]);
+    }, [storageReady, internalView, tab, expiryDay, expiredUnarchived.map((record) => record.id).join("|")]);
     const matchesAdvancedFilter = (r) => {
       const f = advancedFilter;
       const includes = (key, value = r[key] || "") => !f[key] || String(value).toLowerCase().includes(f[key].toLowerCase());
@@ -49332,17 +49343,13 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V622" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V623" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
             pendingArchiveCleanup.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: "archive-reminder-header-button", onClick: () => setArchiveCleanupReminderOpen(true), children: [
               "\u4E0B\u67B6\u63D0\u9192 ",
               pendingArchiveCleanup.length
-            ] }),
-            expiredUnarchived.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: "expired-entrust-button", onClick: () => setExpiryReminderOpen(true), children: [
-              "\u59D4\u8A17\u5230\u671F ",
-              expiredUnarchived.length
             ] }),
             bookReviewDueCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { className: "book-review-header-button action-book-review", onClick: () => {
               setTab("active");
@@ -49623,7 +49630,7 @@ ${changedLabels}
         setWindowShowcaseOpen(false);
         setEditing(record);
       } }),
-      missingDataReminderOpen && tab !== "public" && !expiryReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop missing-data-reminder-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal expiry-reminder-modal missing-data-reminder-modal", children: [
+      missingDataReminderOpen && tab !== "public" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop missing-data-reminder-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal expiry-reminder-modal missing-data-reminder-modal", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u6BCF\u65E5\u5F85\u88DC\u8CC7\u6599\u63D0\u9192" }),
@@ -49653,57 +49660,7 @@ ${changedLabels}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setMissingDataReminderOpen(false), children: "\u7A0D\u5F8C\u8655\u7406" })
         ] })
       ] }) }),
-      expiryReminderOpen && tab !== "public" && expiredUnarchived.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop expiry-reminder-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal expiry-reminder-modal", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u59D4\u8A17\u671F\u9650\u63D0\u9192" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", { children: [
-              "\u6709 ",
-              expiredUnarchived.length,
-              " \u7B46\u5230\u671F\u7269\u4EF6\u5C1A\u672A\u4E0B\u67B6"
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "close", onClick: () => setExpiryReminderOpen(false), children: "\xD7" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "expiry-reminder-list", children: expiredUnarchived.map((record) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "expiry-reminder-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "expiry-property-no", children: record.propertyNo || "\u2014" }),
-              "\u3000",
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "expiry-case-name", onClick: () => {
-                setExpiryReminderOpen(false);
-                setEditing(record);
-              }, children: record.caseName || "\u672A\u547D\u540D\u6848\u4EF6" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "expiry-reminder-detail", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "expiry-address", children: record.address || "\u2014" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-                "\u958B\u767C\uFF1A",
-                record.developer || "\u2014"
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-                "\u59D4\u8A17\u7D50\u675F\uFF1A",
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: displayRocDate(record.entrustEnd) || "\u2014" })
-              ] })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { defaultValue: "", onChange: (event) => {
-            if (event.target.value) requestArchive(record, event.target.value);
-          }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u9078\u64C7\u5C01\u5B58\u539F\u56E0\u2026" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "\u552E\u51FA\u4E0B\u67B6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "\u79DF\u51FA\u4E0B\u67B6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "\u6210\u4EA4\u4E0B\u67B6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "\u4E0B\u67B6\u6D3D\u958B\u767C" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { children: "\u5230\u671F\u4E0B\u67B6" })
-          ] })
-        ] }, record.id)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-foot", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u672A\u5C01\u5B58\u524D\uFF0C\u4E0B\u6B21\u958B\u555F\u7CFB\u7D71\u4ECD\u6703\u63D0\u9192" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setExpiryReminderOpen(false), children: "\u7A0D\u5F8C\u8655\u7406" })
-        ] })
-      ] }) }),
-      websitePoReminderOpen && tab !== "public" && overduePoRecords.length > 0 && !expiryReminderOpen && !missingDataReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop website-po-reminder-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal archive-cleanup-modal website-po-reminder-modal", children: [
+      websitePoReminderOpen && tab !== "public" && overduePoRecords.length > 0 && !missingDataReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop website-po-reminder-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal archive-cleanup-modal website-po-reminder-modal", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "PO \u7DB2\u63D0\u9192" }),
@@ -49744,7 +49701,7 @@ ${changedLabels}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setWebsitePoReminderOpen(false), children: "\u7A0D\u5F8C\u8655\u7406" })
         ] })
       ] }) }),
-      archiveCleanupReminderOpen && tab !== "public" && pendingArchiveCleanup.length > 0 && !expiryReminderOpen && !websitePoReminderOpen && !missingDataReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop archive-cleanup-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal archive-cleanup-modal", children: [
+      archiveCleanupReminderOpen && tab !== "public" && pendingArchiveCleanup.length > 0 && !websitePoReminderOpen && !missingDataReminderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "modal-backdrop archive-cleanup-backdrop", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal archive-cleanup-modal", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "modal-head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u5C01\u5B58\u4E0B\u67B6\u63D0\u9192" }),
@@ -49788,7 +49745,7 @@ ${changedLabels}
                   record.propertyNo || "\u2014",
                   "\u3000",
                   displayRocDate(record.archived || ""),
-                  record.status || "\u4E0B\u67B6"
+                  archiveStatusOf(record)
                 ] })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", { className: "archive-cleanup-price", children: [
