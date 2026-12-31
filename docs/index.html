@@ -49366,7 +49366,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V627" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V628" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -52595,7 +52595,7 @@ ${xrefOffset}
         add(day(r._lastArchivedAt), "\u4E0B\u67B6", r._lastArchiveReason || "\u4E0B\u67B6");
       if (r.archived) add(day(r._archiveActionDate || r.archived), "\u4E0B\u67B6", [displayRocDate(r.archived), archiveStatusOf(r), r.archiveReason].filter(Boolean).join(" "));
       for (const event of entries) {
-        if (!event.date || !validDate(event.date) || event.date > asOf) continue;
+        if (!event.date || !validDate(event.date) || event.date >= asOf) continue;
         const search = [event.date, displayRocDate(event.date), event.type + "\u7269\u4EF6", event.detail, event.name, event.no, event.address, event.developer, r.propertyNo, r.caseName, r.address, r.area, r.developer, developerFullNameText(r.developer)].join(" ").toLowerCase();
         rows.push({ record: r, event, search });
       }
