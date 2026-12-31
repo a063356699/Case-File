@@ -616,6 +616,8 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-activity {
   padding: 28px 34px 40px;
 }
+.daily-activity .daily-card .daily-table td.col-caseName button.history-case-link{background:transparent!important;color:inherit!important;border:0!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important;font:inherit;white-space:normal!important;cursor:pointer}
+.daily-activity .daily-card .daily-table td.col-caseName button.history-case-link:focus-visible{outline:2px solid #287ab4}
 .activity-log{margin-top:24px;min-width:0;max-width:100%}
 .activity-log .history-heading,.activity-log footer,.activity-log .history-tools,.activity-log .history-date{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .activity-log .history-heading{color:#344e68;justify-content:space-between}

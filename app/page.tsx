@@ -659,6 +659,11 @@ const districtFromAddress = (value = "") => {
   return outside ? `${outside[1]}${outside[2]}` : "";
 };
 const salesBookDateCorrections = new Set(["EG0522899", "EG0522916", "LG0132934", "EG0522910", "EG0522911", "EG0522912", "EG0522915", "EG0522908"]);
+// 舊匯入的 LG0123328 誤植民國 117 年。更正這筆舊值，不覆蓋之後另行編輯的日期。
+function correctedReportDate(record: RecordItem) {
+  const date = normalizeDateInput(String(record.reportDate || ""));
+  return record.propertyNo?.trim().toUpperCase() === "LG0123328" && date === "2028-07-23" ? "2025-07-23" : date;
+}
 const applySourceLayoutFixes = (records: RecordItem[]) => records.map(record => {
   record = moveRestoredTextToCaseNote(clearImportedLandLabels(clearImportedContractChangePlaceholders(record)));
   // 舊同步資料可能已封存，但 status 仍殘留「委託中」。
@@ -707,7 +712,7 @@ const applySourceLayoutFixes = (records: RecordItem[]) => records.map(record => 
       record = { ...record, _updateHistory: JSON.stringify({ ...history, [today()]: ["price"] }), _dailyUpdateNormalizedV75: "1" };
     }
   }
-  const normalizedReportDate = normalizeDateInput(String(record.reportDate || ""));
+  const normalizedReportDate = correctedReportDate(record);
   const normalizedUpdateDate = normalizeDateInput(String(record.updateDate || ""));
   record = { ...record, ...(!String(record.area || "").trim() && districtFromAddress(record.address) ? { area: districtFromAddress(record.address) } : {}), ...(salesBookDateCorrections.has(String(record.propertyNo || "").trim()) && !record.salesBookDate ? { salesBookDate: "2026-07-31", salesBook: "製作" } : {}), ...(validDate(normalizedReportDate) ? { reportDate: normalizedReportDate } : {}), ...(validDate(normalizedUpdateDate) ? { updateDate: normalizedUpdateDate } : {}) };
   if (String(record.propertyNo || "").trim().toUpperCase() === "LG0107941" && String(record.depth || "").replace(/\s/g, "") !== "45.8") record = { ...record, depth: "45.8" };
@@ -3752,7 +3757,7 @@ export default function Home() {
 
   return <main lang="zh-Hant-TW" className={internalView ? `internal-public-app${publicAuthReady ? " public-auth-ready" : ""}` : ""}>
     {!internalView && <header className="topbar">
-        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V626</small></h1></div>
+        <div className="topbar-row"><div className="brand"><h1>總表　管理模式 <small className="app-version">V627</small></h1></div>
       <div className="header-actions"><button className="action-monthly-progress" onClick={() => void openMonthlyProgress()}>45天確認進度</button>{pendingArchiveCleanup.length > 0 && <button className="archive-reminder-header-button" onClick={() => setArchiveCleanupReminderOpen(true)}>下架提醒 {pendingArchiveCleanup.length}</button>}{bookReviewDueCount > 0 && <button className="book-review-header-button action-book-review" onClick={() => { setTab("active"); setBookReviewOpenRequest(value => value + 1); }}>物件本確認 {bookReviewDueCount}</button>}<button className={`led-header-button${ledAttentionCount ? " needs-update" : ""}`} title={ledAttentionCount ? `待新增 ${ledMissingCount} 筆；內容有變動 ${ledUpdateCount} 筆` : `目前有上 LED ${ledOnCount} 筆`} onClick={() => setLedManagerOpen(true)}>{ledAttentionCount ? `LED需處理 ${ledAttentionCount}` : `LED ${ledOnCount}`}</button><button className={`window-showcase-header-button${windowShowcaseNeedsSync ? " needs-update" : ""}`} title={windowShowcaseStaleCount ? `${windowShowcaseStaleCount} 筆櫥窗物件已下架` : windowShowcaseNeedsSync ? "櫥窗內容待更新" : `目前使用 ${windowShowcaseCount}／15 格`} onClick={() => setWindowShowcaseOpen(true)}>{windowShowcaseNeedsSync ? `櫥窗需更新 ${windowShowcasePendingCount || 1}` : `櫥窗 ${windowShowcaseCount}/15`}</button><button className="ppt-export-button action-ppt" onClick={() => { setPptShowExtras(false); setPptPickerOpen(true); }}>產生 PPT</button><button className="action-excel" onClick={exportExcel}>匯出 Excel</button><label className="file-button action-import-json">匯入 JSON<input type="file" accept=".json,application/json" onChange={importJson}/></label><button className="action-export-json" onClick={exportJson}>匯出 JSON</button><button className="key-tag action-keys" onClick={() => setTab("keys")}>🔑 鑰匙總表 <b>{controlledKeyCount}</b></button></div></div>
       <nav className="nav">
       <button className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>委託中 <span>{active.length}</span></button>
@@ -5270,7 +5275,7 @@ function logDailyRestore(previous: RecordItem, next: RecordItem, fields: string[
     ? logDailyArchive(previous) : previous;
   return logDailyUpdate(prior, next, today(), fields, reopened ? "重新上架" : "恢復委託中");
 }
-function propertyActivityRows(records: RecordItem[]) {
+function propertyActivityRows(records: RecordItem[], asOf = today()) {
   const rows: { record: RecordItem; event: ActivityEntry; search: string }[] = [];
   for (const r of records) {
     const entries = activityEntries(r);
@@ -5282,7 +5287,7 @@ function propertyActivityRows(records: RecordItem[]) {
     };
     const day = (value = "") => normalizeDateInput(String(value).slice(0, 10));
     const restored = day(r._restoredAt);
-    const added = day(r._dailyAddedAt || r.reportDate);
+    const added = day(r._dailyAddedAt || correctedReportDate(r));
     if (added !== restored || r._dailyAddedAt) add(added, "新增", "新增物件");
     for (const [date, keys] of Object.entries(recordUpdateHistory(r) || {})) {
       if (!Array.isArray(keys) || seen.has(date + "更新")) continue;
@@ -5294,7 +5299,7 @@ function propertyActivityRows(records: RecordItem[]) {
       add(day(r._lastArchivedAt), "下架", r._lastArchiveReason || "下架");
     if (r.archived) add(day(r._archiveActionDate || r.archived), "下架", [displayRocDate(r.archived), archiveStatusOf(r), r.archiveReason].filter(Boolean).join(" "));
     for (const event of entries) {
-      if (!event.date || !validDate(event.date)) continue;
+      if (!event.date || !validDate(event.date) || event.date > asOf) continue;
       const search = [event.date, displayRocDate(event.date), event.type + "物件", event.detail, event.name, event.no, event.address, event.developer, r.propertyNo, r.caseName, r.address, r.area, r.developer, developerFullNameText(r.developer)].join(" ").toLowerCase();
       rows.push({ record: r, event, search });
     }
@@ -5336,16 +5341,17 @@ function activityTableRecord({ record, event }: ActivityRow, key: string, index:
     id: record.id + "|" + event.date + "|" + key + "|" + index,
     _sourceActivityId: record.id,
     propertyNo: event.no || record.propertyNo, caseName: event.name || record.caseName,
+    reportDate: correctedReportDate(record),
     address: event.address || record.address, developer: event.developer || record.developer,
     archived: "", caseNameNote: note, _dailyAnnotation: "", _dailyHighlight: JSON.stringify(fields),
     _dailyHideKey: compact ? "" : event.date + "|" + key + "|" + record.id,
   });
 }
-function ActivityHistory({ records, onEdit, compact, hidden }: { records: RecordItem[]; onEdit?: (r: RecordItem) => void; compact: boolean; hidden: string[] }) {
+function ActivityHistory({ records, onEdit, compact, hidden, asOf }: { records: RecordItem[]; onEdit?: (r: RecordItem) => void; compact: boolean; hidden: string[]; asOf: string }) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(10);
-  const all = useMemo(() => propertyActivityRows(records).filter(({record,event}) =>
-    !hidden.includes(event.date + "|" + historyTypes.find(t => t.type === event.type)?.key + "|" + record.id)), [records, hidden]);
+  const all = useMemo(() => propertyActivityRows(records, asOf).filter(({record,event}) =>
+    !hidden.includes(event.date + "|" + historyTypes.find(t => t.type === event.type)?.key + "|" + record.id)), [records, hidden, asOf]);
   const { days, count } = useMemo(() => searchActivity(all, query), [all, query]);
   const isSearching = query.trim().length > 0;
   return <section className="activity-log">
@@ -5363,7 +5369,8 @@ function ActivityHistory({ records, onEdit, compact, hidden }: { records: Record
             <header><h3>{group.type}物件</h3><b>{group.items.length}</b></header>
             <PropertyTable records={group.items.map((row,i) => activityTableRecord(row,group.key,i,compact))}
               columns={compact ? dailyColumns : ["dailyHide", ...dailyColumns]} publicMode dailyMode showAreaGroups
-              onEdit={row => { const original = records.find(r => r.id === row._sourceActivityId); if (original) onEdit?.(original); }}
+              onOpenCase={onEdit ? row => { const original = records.find(r => r.id === row._sourceActivityId); if (original) onEdit(original); } : undefined}
+              onEdit={()=>{}}
               onArchive={()=>{}} onRestore={()=>{}} onRemove={()=>{}}/>
           </article>)}
         </div>
@@ -5405,7 +5412,7 @@ function DailyActivity({ records, compact = false, onEdit }: { records: RecordIt
     { key: "removed", title: "下架物件", records: removedRecords },
   ].map(group => ({ ...group, records: group.records.filter(record => !hiddenItems.includes(`${selectedDate}|${group.key}|${record.id}`)).map(record => compact ? record : Object.assign({}, record, { _dailyHideKey: `${selectedDate}|${group.key}|${record.id}` })) }));
 
-  return <section className={`daily-activity${compact ? " compact" : ""}`} onClick={event => { if (!onEdit) return; const cell = (event.target as HTMLElement).closest("td.col-caseName"); if (!cell) return; const article = cell.closest("article.daily-card"); const row = cell.closest("tbody tr:not(.area-group-row)"); if (!article || !row) return; const groupIndex = Array.from(event.currentTarget.querySelectorAll("article.daily-card")).indexOf(article); const rowIndex = Array.from(article.querySelectorAll("tbody tr:not(.area-group-row)")).indexOf(row); const record = sortActiveRecords(groups[groupIndex]?.records || [])[rowIndex]; if (record) onEdit(record); }}>
+  return <section className={`daily-activity${compact ? " compact" : ""}`}>
     <div className="daily-activity-head">
       <div>
         <h2>{compact ? "每日物件動態" : "每日物件動態"}　{adjacentDateLabel(selectedDate)}</h2>
@@ -5415,10 +5422,10 @@ function DailyActivity({ records, compact = false, onEdit }: { records: RecordIt
     <div className="daily-cards">
       {groups.map(group => <article className={`daily-card ${group.key}`} key={group.key}>
         <header><h3>{group.title}</h3><b>{group.records.length}</b></header>
-        {group.records.length ? <PropertyTable records={group.records} columns={compact ? dailyColumns : ["dailyHide", ...dailyColumns]} publicMode dailyMode onEdit={onEdit || (() => {})} onArchive={() => {}} onRestore={() => {}} onRemove={() => {}}/> : <div className="daily-empty">當日無{group.title}</div>}
+        {group.records.length ? <PropertyTable records={group.records} columns={compact ? dailyColumns : ["dailyHide", ...dailyColumns]} publicMode dailyMode onOpenCase={onEdit ? row => { const original = records.find(r => r.id === row.id); if (original) onEdit(original); } : undefined} onEdit={() => {}} onArchive={() => {}} onRestore={() => {}} onRemove={() => {}}/> : <div className="daily-empty">當日無{group.title}</div>}
       </article>)}
     </div>
-    <ActivityHistory records={records} onEdit={onEdit} compact={compact} hidden={hiddenItems}/>
+    <ActivityHistory records={records} onEdit={onEdit} compact={compact} hidden={hiddenItems} asOf={selectedDate}/>
   </section>;
 }
 
@@ -5646,7 +5653,7 @@ function AdvancedFilterModal({ value, setValue, onClose, onReset }: { value: Adv
   </div><div className="modal-foot"><button onClick={onReset}>清除全部條件</button><button className="primary" onClick={onClose}>套用篩選</button></div></div></div>;
 }
 
-function PropertyTable({ records, columns, publicMode = false, dailyMode = false, archiveMode = false, activeLead = false, expiryAnnotation = false, showAreaGroups = false, zoom = 100, onEdit, onArchive, onRestore, onRemove, onPptChange }: { records: RecordItem[]; columns: string[]; publicMode?: boolean; dailyMode?: boolean; archiveMode?: boolean; activeLead?: boolean; expiryAnnotation?: boolean; showAreaGroups?: boolean; zoom?: number; onEdit: (r: RecordItem) => void; onArchive: (r: RecordItem, status?: string) => void; onRestore: (r: RecordItem) => void; onRemove: (r: RecordItem) => void; onPptChange?: (r: RecordItem, patch: Partial<RecordItem>) => void }) {
+function PropertyTable({ records, columns, publicMode = false, dailyMode = false, archiveMode = false, activeLead = false, expiryAnnotation = false, showAreaGroups = false, zoom = 100, onOpenCase, onEdit, onArchive, onRestore, onRemove, onPptChange }: { records: RecordItem[]; columns: string[]; publicMode?: boolean; dailyMode?: boolean; archiveMode?: boolean; activeLead?: boolean; expiryAnnotation?: boolean; showAreaGroups?: boolean; zoom?: number; onOpenCase?: (r: RecordItem) => void; onEdit: (r: RecordItem) => void; onArchive: (r: RecordItem, status?: string) => void; onRestore: (r: RecordItem) => void; onRemove: (r: RecordItem) => void; onPptChange?: (r: RecordItem, patch: Partial<RecordItem>) => void }) {
   const [publicScrollLeft, setPublicScrollLeftState] = useState(0);
   const setPublicScrollLeft = (value: number) => setPublicScrollLeftState(value > 0 ? value + 81 : 0);
   const [hoveredPublicCase, setHoveredPublicCase] = useState("");
@@ -5681,7 +5688,8 @@ function PropertyTable({ records, columns, publicMode = false, dailyMode = false
     const archiveDate = r.archived || (isExpired(r) ? r.entrustEnd : "");
     const archiveStatus = r.archived ? archiveStatusOf(r) : "到期下架";
     const archiveLabel = `${displayRocDate(archiveDate)}${archiveStatus}${archiveStatus === "下架洽開發" && r.archiveReason ? `：${r.archiveReason}` : ""}`;
-    if (publicMode) return <><span className="public-case-name">{chunkText(r.caseName || "—", 10).map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>)}</span>{note && !r.archived && <small className="case-name-note">{note}</small>}{dailyMode && r._dailyAnnotation && !note.includes(r._dailyAnnotation) && <small className="daily-case-annotation">{r._dailyAnnotation}</small>}{r.archived && <small className="public-archive-annotation">{archiveLabel}</small>}{expiryAnnotation && daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30 && <small className="mine-expiry-annotation">提醒{displayRocDate(r.entrustEnd)}到期</small>}</>;
+    const publicName = publicMode && chunkText(r.caseName || "—", 10).map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>);
+    if (publicMode) return <>{onOpenCase ? <button type="button" className="public-case-name history-case-link" onClick={() => onOpenCase(r)}>{publicName}</button> : <span className="public-case-name">{publicName}</span>}{note && !r.archived && <small className="case-name-note">{note}</small>}{dailyMode && r._dailyAnnotation && !note.includes(r._dailyAnnotation) && <small className="daily-case-annotation">{r._dailyAnnotation}</small>}{r.archived && <small className="public-archive-annotation">{archiveLabel}</small>}{expiryAnnotation && daysUntil(r.entrustEnd) >= 0 && daysUntil(r.entrustEnd) <= 30 && <small className="mine-expiry-annotation">提醒{displayRocDate(r.entrustEnd)}到期</small>}</>;
     const name = r.caseName || "—";
     const changedIndexes = highlightCaseName ? changedCharacterIndexes(r._previousCaseName || "", name) : new Set<number>();
     let offset = 0;
