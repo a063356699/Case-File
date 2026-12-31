@@ -623,25 +623,22 @@ button:hover,.file-button:hover{border-color:#9fbad0;box-shadow:0 2px 8px #7895a
 .daily-activity {
   padding: 28px 34px 40px;
 }
-.activity-log{margin-top:22px;background:white;border:1px solid #d4e3ef;border-radius:14px;overflow:hidden;min-width:0;max-width:100%}
-.activity-log header,.activity-log footer,.activity-log .history-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px}
-.activity-log header{background:#e6f2fa;color:#204d72;justify-content:space-between}
-.activity-log h3{margin:0;font-size:20px}
-.activity-log .history-tools input[type=search]{flex:1 1 340px;min-width:0}
-.activity-log .history-tools :is(input,select,button),.activity-log footer button{padding:8px 10px;width:auto;min-height:38px;border-radius:8px;border:1px solid #bfd4e4;background:white;color:#294762;font-size:15px}
-.activity-log .history-tools label{display:flex;align-items:center;gap:5px}
-.activity-log .history-scroll{overflow:auto;max-height:65vh}
-.activity-log .history-scroll table{width:100%;min-width:890px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:15px;color:#223d56}
-.activity-log .history-scroll :is(th,td){padding:9px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid #dbe6ed;height:auto;line-height:1.5}
-.activity-log .history-scroll th{position:sticky;top:0;background:#edf6fb;z-index:1}
-.activity-log th:nth-child(1){width:105px}.activity-log th:nth-child(2){width:64px}.activity-log th:nth-child(3){width:113px}.activity-log th:nth-child(6){width:10%}.activity-log th:last-child{width:26%}
-.activity-log tr:nth-child(even){background:#f7fafc}
-.activity-log button.case-link{color:#165885;background:transparent;text-align:left;text-decoration:underline;padding:0;border:0;white-space:normal;height:auto}
-.activity-log footer{justify-content:center}
+.activity-log{margin-top:24px;min-width:0;max-width:100%}
+.activity-log .history-heading,.activity-log footer,.activity-log .history-tools,.activity-log .history-date{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.activity-log .history-heading{color:#344e68;justify-content:space-between}
+.activity-log .history-heading h3{font-size:24px;margin:0}
+.activity-log .history-tools{margin:12px 0 6px}
+.activity-log .history-tools input[type=search]{flex:1 1 360px;min-width:0}
+.activity-log .history-tools :is(input,button),.activity-log footer button{padding:10px 12px;min-height:42px;border-radius:9px;border:1px solid #bfd4e4;background:white;color:#294762;font-size:16px}
+.activity-log>small,.activity-log .history-date span{color:#647b93;font-size:14px}
+.activity-log .history-date{margin:25px 0 12px;border-left:5px solid #398cb5;padding-left:12px;color:#234769}
+.activity-log .history-date h3{margin:0;font-size:21px}
+.activity-log .history-day .daily-cards{gap:10px}
+.activity-log footer{justify-content:center;padding:18px}
 @media(max-width:720px){
-  .activity-log .history-tools{padding:8px;gap:5px}
+  .activity-log .history-tools{gap:6px}
   .activity-log .history-tools input[type=search]{flex-basis:100%}
-  .activity-log .history-tools input[type=date]{max-width:130px;padding:4px;font-size:13px}
+  .activity-log .history-heading h3,.activity-log .history-date h3{font-size:18px}
 }
 .daily-activity.compact {
   padding: 0;
@@ -49163,7 +49160,7 @@ ${changedLabels}
       }
       if (!confirm(`\u78BA\u5B9A\u4EE5 ${displayRocDate(selectedReportDate)} \u5C07\u300C${record.caseName}\u300D\u6B63\u5F0F\u52A0\u5165\u7E3D\u8868\uFF1F`)) return;
       const enteredAt = (/* @__PURE__ */ new Date()).toISOString();
-      const newlyEntered = { ...record, _latestNoteSegments: "[]" };
+      const newlyEntered = appendActivity(Object.assign({}, record, { _latestNoteSegments: "[]", _dailyAddedAt: today() }), { date: today(), type: "\u65B0\u589E", detail: "\u65B0\u589E\u7269\u4EF6", at: enteredAt });
       setRecords((prev) => [newlyEntered, ...prev]);
       setIntakeDrafts((prev) => prev.map((draft) => draft.id === target.id ? { ...draft, linkedRecordId: record.id, enteredAt, modifiedAt: enteredAt } : draft));
       flash(`\u5DF2\u65BC ${displayRocDate(selectedReportDate)} \u6B63\u5F0F\u9032\u6848`);
@@ -49363,7 +49360,7 @@ ${changedLabels}
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "topbar-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "brand", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { children: [
             "\u7E3D\u8868\u3000\u7BA1\u7406\u6A21\u5F0F ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V624" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { className: "app-version", children: "V625" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "header-actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "action-monthly-progress", onClick: () => void openMonthlyProgress(), children: "45\u5929\u78BA\u8A8D\u9032\u5EA6" }),
@@ -52530,7 +52527,8 @@ ${xrefOffset}
     }
   }
   function appendActivity(r, event) {
-    const snapshot = { ...event, name: r.caseName, no: r.propertyNo, address: r.address, developer: r.developer };
+    const values = Object.fromEntries([.../* @__PURE__ */ new Set([...dailyColumns, ...dailyActivityUpdateKeys])].map((k) => [k, String(r[k] ?? "")]));
+    const snapshot = { ...event, name: r.caseName, no: r.propertyNo, address: r.address, developer: r.developer, values };
     return Object.assign({}, r, { _activityLog: JSON.stringify([...activityEntries(r), snapshot]) });
   }
   function logDailyArchive(r) {
@@ -52550,7 +52548,10 @@ ${xrefOffset}
     if (!activityEntries(previous).some((e) => e.date === date && e.type === "\u66F4\u65B0")) {
       const oldFields = dailyUpdateFields(previous, date);
       const oldRestore = previous._restoredAt?.slice(0, 10) === date;
-      if (oldFields.length || oldRestore) result = appendActivity(result, { date, type: "\u66F4\u65B0", detail: [oldRestore ? "\u91CD\u65B0\u4E0A\u67B6" : "", ...dailyChangedLabels(oldFields)].filter(Boolean).join("\u3001") });
+      if (oldFields.length || oldRestore) {
+        const prior = { date, type: "\u66F4\u65B0", fields: oldFields, detail: [oldRestore ? "\u91CD\u65B0\u4E0A\u67B6" : "", ...dailyChangedLabels(oldFields)].filter(Boolean).join("\u3001") };
+        result._activityLog = JSON.stringify([...activityEntries(previous), prior]);
+      }
     }
     const details = fields2.map((k) => {
       const label = dailyChangedLabels([k])[0];
@@ -52558,7 +52559,7 @@ ${xrefOffset}
       const value = String(next[k] || "").trim();
       return label + "\uFF1A" + (value ? value + (["price", "reducedPrice"].includes(k) ? "\u842C" : "") : "\u6E05\u7A7A");
     });
-    return appendActivity(result, { date, type: "\u66F4\u65B0", at: (/* @__PURE__ */ new Date()).toISOString(), detail: [restore, ...details].filter(Boolean).join("\u3001") });
+    return appendActivity(result, { date, type: "\u66F4\u65B0", at: (/* @__PURE__ */ new Date()).toISOString(), fields: fields2, detail: [restore, ...details].filter(Boolean).join("\u3001") });
   }
   function logDailyRestore(previous, next, fields2 = [], reopened = true) {
     const prior = previous.archived && !activityEntries(previous).some((e) => e.type === "\u4E0B\u67B6" && e.date === (previous._archiveActionDate || previous.archived)) ? logDailyArchive(previous) : previous;
@@ -52569,10 +52570,10 @@ ${xrefOffset}
     for (const r of records) {
       const entries = activityEntries(r);
       const seen = new Set(entries.map((e) => e.date + e.type));
-      const add = (date, type, detail) => {
+      const add = (date, type, detail, fields2) => {
         if (!date || seen.has(date + type)) return;
         seen.add(date + type);
-        entries.push({ date, type, detail });
+        entries.push({ date, type, detail, fields: fields2 });
       };
       const day = (value = "") => normalizeDateInput(String(value).slice(0, 10));
       const restored = day(r._restoredAt);
@@ -52581,7 +52582,7 @@ ${xrefOffset}
       for (const [date, keys] of Object.entries(recordUpdateHistory(r) || {})) {
         if (!Array.isArray(keys) || seen.has(date + "\u66F4\u65B0")) continue;
         const fields2 = dailyUpdateFields(r, date);
-        if (fields2.length) add(date, "\u66F4\u65B0", [date === restored ? "\u91CD\u65B0\u4E0A\u67B6" : "", ...dailyChangedLabels(fields2)].filter(Boolean).join("\u3001"));
+        if (fields2.length) add(date, "\u66F4\u65B0", [date === restored ? "\u91CD\u65B0\u4E0A\u67B6" : "", ...dailyChangedLabels(fields2)].filter(Boolean).join("\u3001"), fields2);
       }
       if (restored) add(restored, "\u66F4\u65B0", "\u91CD\u65B0\u4E0A\u67B6");
       if (r._lastArchivedAt && !entries.some((e) => e.type === "\u4E0B\u67B6" && e.detail.startsWith(displayRocDate(r._lastArchivedAt) + " ")))
@@ -52595,74 +52596,121 @@ ${xrefOffset}
     }
     return rows.reverse().sort((a, b) => b.event.date.localeCompare(a.event.date) || (b.event.at || "").localeCompare(a.event.at || ""));
   }
-  function ActivityHistory({ records, onEdit }) {
+  var activityDayLabel = (date) => `${displayRocDate(date)}\uFF08${["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][(/* @__PURE__ */ new Date(`${date}T12:00:00`)).getDay()]}\uFF09`;
+  var historyTypes = [
+    { type: "\u65B0\u589E", key: "added" },
+    { type: "\u66F4\u65B0", key: "updated" },
+    { type: "\u4E0B\u67B6", key: "removed" }
+  ];
+  function searchActivity(rows, query) {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const conditions = terms.map((term) => {
+      const date = term.match(/^(?:(\d{2,4})[/.\-])?(\d{1,2})[/.\-](\d{1,2})$/);
+      if (!date) return (row) => row.search.includes(term);
+      const monthDay = date[2].padStart(2, "0") + "-" + date[3].padStart(2, "0");
+      const year = Number(date[1]);
+      const iso = (year < 1911 ? year + 1911 : year) + "-" + monthDay;
+      return (row) => date[1] ? row.event.date === iso : row.event.date.slice(5) === monthDay;
+    });
+    const days = /* @__PURE__ */ new Map();
+    let count = 0;
+    for (const row of rows) {
+      if (!conditions.every((match) => match(row))) continue;
+      const date = row.event.date;
+      if (!days.has(date)) days.set(date, []);
+      days.get(date).push(row);
+      count++;
+    }
+    return { days: [...days.entries()], count };
+  }
+  function activityTableRecord({ record, event }, key, index, compact2) {
+    const fields2 = event.fields || [];
+    const restored = /重新上架|恢復委託中/.test(event.detail);
+    const note = event.type === "\u66F4\u65B0" ? (restored ? displayRocDate(event.date) : "\u66F4\u65B0\uFF1A") + event.detail : event.type === "\u4E0B\u67B6" ? event.detail : "";
+    return Object.assign({}, record, event.values, {
+      id: record.id + "|" + event.date + "|" + key + "|" + index,
+      _sourceActivityId: record.id,
+      propertyNo: event.no || record.propertyNo,
+      caseName: event.name || record.caseName,
+      address: event.address || record.address,
+      developer: event.developer || record.developer,
+      archived: "",
+      caseNameNote: note,
+      _dailyAnnotation: "",
+      _dailyHighlight: JSON.stringify(fields2),
+      _dailyHideKey: compact2 ? "" : event.date + "|" + key + "|" + record.id
+    });
+  }
+  function ActivityHistory({ records, onEdit, compact: compact2, hidden }) {
     const [query, setQuery] = (0, import_react.useState)("");
-    const [kind, setKind] = (0, import_react.useState)("");
-    const [from, setFrom] = (0, import_react.useState)("");
-    const [to, setTo] = (0, import_react.useState)("");
-    const [page, setPage] = (0, import_react.useState)(1);
-    const all = (0, import_react.useMemo)(() => propertyActivityRows(records), [records]);
-    const results = (0, import_react.useMemo)(() => {
-      const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      return all.filter(({ event, search }) => (!kind || event.type === kind) && (!from || event.date >= from) && (!to || event.date <= to) && terms.every((t) => search.includes(t)));
-    }, [all, query, kind, from, to]);
-    const pages = Math.max(1, Math.ceil(results.length / 50));
-    const current = Math.min(page, pages);
+    const [limit, setLimit] = (0, import_react.useState)(10);
+    const all = (0, import_react.useMemo)(() => propertyActivityRows(records).filter(({ record, event }) => !hidden.includes(event.date + "|" + historyTypes.find((t) => t.type === event.type)?.key + "|" + record.id)), [records, hidden]);
+    const { days, count } = (0, import_react.useMemo)(() => searchActivity(all, query), [all, query]);
+    const isSearching = query.trim().length > 0;
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "activity-log", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "history-heading", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "\u6B77\u53F2\u52D5\u614B\u7E3D\u5217\u8868" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", { children: [
-          results.length,
+          "\u5171 ",
+          count,
           " \u7B46"
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "history-tools", onChange: () => setPage(1), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "search", "aria-label": "\u641C\u5C0B\u6B77\u53F2\u52D5\u614B", placeholder: "\u641C\u5C0B\u7DE8\u865F\u3001\u6848\u540D\u3001\u5730\u5740\u3001\u958B\u767C\u3001\u7570\u52D5\u5167\u5BB9\u2026\u53EF\u7528\u7A7A\u683C\u5206\u9694", value: query, onChange: (e) => setQuery(e.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { "aria-label": "\u7570\u52D5\u985E\u578B", value: kind, onChange: (e) => setKind(e.target.value), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u5168\u90E8\u52D5\u614B" }),
-          ["\u65B0\u589E", "\u66F4\u65B0", "\u4E0B\u67B6"].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: k, children: [
-            k,
-            "\u7269\u4EF6"
-          ] }, k))
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
-          "\u5F9E ",
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "date", value: from, onChange: (e) => setFrom(e.target.value) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { children: [
-          "\u5230 ",
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "date", value: to, onChange: (e) => setTo(e.target.value) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "history-tools", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "search", "aria-label": "\u641C\u5C0B\u6B77\u53F2\u52D5\u614B", placeholder: "\u641C\u5C0B\u7570\u52D5\u65E5\u671F\u3001\u7DE8\u865F\u3001\u6848\u540D\u3001\u5730\u5740\u3001\u958B\u767C\u2026 \u4F8B\u5982\uFF1A\u555F\u5C71 12/31", value: query, onChange: (e) => {
+          setQuery(e.target.value);
+          setLimit(10);
+        } }),
+        isSearching && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => {
           setQuery("");
-          setKind("");
-          setFrom("");
-          setTo("");
-          setPage(1);
-        }, children: "\u6E05\u9664\u7BE9\u9078" })
+          setLimit(10);
+        }, children: "\u6E05\u9664\u641C\u5C0B" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "history-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: ["\u65E5\u671F", "\u52D5\u614B", "\u7269\u4EF6\u7DE8\u865F", "\u6848\u540D", "\u5730\u5740", "\u958B\u767C", "\u7570\u52D5\u5167\u5BB9"].map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", { children: h }, h)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: results.slice((current - 1) * 50, current * 50).map(({ record: r, event: e }, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: displayRocDate(e.date) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: e.type }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: e.no || r.propertyNo }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: onEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "case-link", onClick: () => onEdit(r), children: e.name || r.caseName || "\u672A\u547D\u540D" }) : e.name || r.caseName }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: e.address || r.address }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: e.developer || r.developer }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", { children: e.detail })
-        ] }, r.id + "|" + e.date + "|" + i)) })
-      ] }) }),
-      !results.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "daily-empty", children: from && to && from > to ? "\u958B\u59CB\u65E5\u671F\u4E0D\u53EF\u665A\u65BC\u7D50\u675F\u65E5\u671F" : "\u6C92\u6709\u7B26\u5408\u7684\u6B77\u53F2\u52D5\u614B" }),
-      pages > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { disabled: current === 1, onClick: () => setPage(current - 1), children: "\u4E0A\u4E00\u9801" }),
-        "\u7B2C ",
-        current,
-        "\uFF0F",
-        pages,
-        " \u9801",
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { disabled: current === pages, onClick: () => setPage(current + 1), children: "\u4E0B\u4E00\u9801" })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: "\u4F9D\u7570\u52D5\u65E5\u671F\u7531\u65B0\u5230\u820A\u6392\u5217\u3002\u820A\u7D00\u9304\u672A\u4FDD\u5B58\u7684\u6B04\u4F4D\u4EE5\u76EE\u524D\u7269\u4EF6\u8CC7\u6599\u986F\u793A\u3002" }),
+      days.slice(0, limit).map(([date, items]) => {
+        const groups = historyTypes.map((group) => ({ ...group, items: items.filter((row) => row.event.type === group.type) })).filter((group) => group.items.length);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "history-day", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "history-date", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: activityDayLabel(date) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: groups.map((g) => g.type + " " + g.items.length).join("\u3000") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "daily-cards", children: groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: `daily-card ${group.key}`, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { children: [
+                group.type,
+                "\u7269\u4EF6"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: group.items.length })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              PropertyTable,
+              {
+                records: group.items.map((row, i) => activityTableRecord(row, group.key, i, compact2)),
+                columns: compact2 ? dailyColumns : ["dailyHide", ...dailyColumns],
+                publicMode: true,
+                dailyMode: true,
+                showAreaGroups: true,
+                onEdit: (row) => {
+                  const original = records.find((r) => r.id === row._sourceActivityId);
+                  if (original) onEdit?.(original);
+                },
+                onArchive: () => {
+                },
+                onRestore: () => {
+                },
+                onRemove: () => {
+                }
+              }
+            )
+          ] }, group.key)) })
+        ] }, date);
+      }),
+      !count && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "daily-empty", children: isSearching ? "\u6C92\u6709\u7B26\u5408\u7684\u6B77\u53F2\u52D5\u614B" : "\u5C1A\u7121\u6B77\u53F2\u52D5\u614B" }),
+      days.length > limit && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { type: "button", onClick: () => setLimit((n) => n + 10), children: [
+        "\u986F\u793A\u66F4\u65E9\u52D5\u614B\uFF08\u9084\u6709 ",
+        days.length - limit,
+        " \u5929\uFF09"
+      ] }) })
     ] });
   }
   function DailyActivity({ records, compact: compact2 = false, onEdit }) {
@@ -52695,7 +52743,7 @@ ${xrefOffset}
       return () => window.removeEventListener("hide-daily-item", hide);
     }, []);
     const dateOnly2 = (value = "") => value.slice(0, 10);
-    const adjacentDateLabel = (date) => `${displayRocDate(date)}\uFF08${["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][(/* @__PURE__ */ new Date(`${date}T12:00:00`)).getDay()]}\uFF09`;
+    const adjacentDateLabel = activityDayLabel;
     const updateRecords = records.filter((record) => {
       const changed = dailyUpdateFields(record, selectedDate);
       const restored = dateOnly2(record._restoredAt) === selectedDate;
@@ -52754,7 +52802,7 @@ ${xrefOffset}
           group.title
         ] })
       ] }, group.key)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ActivityHistory, { records, onEdit })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ActivityHistory, { records, onEdit, compact: compact2, hidden: hiddenItems })
     ] });
   }
   var intakeEditFields = [
